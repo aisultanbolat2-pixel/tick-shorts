@@ -42,6 +42,22 @@ It uses four tools, each with one job:
 - **FFmpeg** — muxes the PNG sequence with the audio track and burns in the
   dynamic word-by-word subtitles, producing the final MP4 at **1080x1920 @ 30fps**.
 
+> Rule: the language is **frozen to English (`en`)** and is **non-overridable**.
+> This applies to all three language-bearing stages, with no exceptions and no
+> per-episode override:
+>
+> - **(a) Voice-over / audio narration** — the spoken audio track MUST be in
+>   English (`en`).
+> - **(b) Whisper transcription / alignment** — Whisper MUST be forced to
+>   language `en`. Never rely on auto-detection; pass `en` explicitly so word
+>   timecodes always align against English. Precomputed per-word timecodes
+>   supplied instead of Whisper MUST likewise be English (`en`).
+> - **(c) On-screen word-by-word subtitles** — the burned-in subtitles are
+>   English (`en`).
+>
+> English is canon here just like Tick's frozen appearance: code, config, or an
+> episode that uses any other language is a bug, not an allowed variation.
+
 ### Data flow
 
 ```
@@ -124,7 +140,7 @@ Every scene MUST contain exactly these fields:
 | `cameraPreset` | enum   | One of: `snap_zoom`, `wide_establish`, `over_shoulder`, `dutch_angle`, `close_up`.        |
 | `tickAction`   | enum   | One of: `idle`, `walk`, `run`, `talk`, `shocked`, `sneak`, `jump`.                        |
 | `tickEmotion`  | enum   | One of: `neutral`, `happy`, `scared`, `angry`, `surprised`.                               |
-| `subtitleText` | string | The line spoken in this scene. Rendered word by word in sync with the audio.              |
+| `subtitleText` | string | The line spoken in this scene, **written in English (`en`)**. Rendered word by word in sync with the audio. |
 | `sfx`          | string | Sound effect cue for the scene. Use `""` (empty string) for none.                         |
 
 ### Allowed enum values (exact)
@@ -134,6 +150,10 @@ Every scene MUST contain exactly these fields:
 - **`tickEmotion`**: `neutral`, `happy`, `scared`, `angry`, `surprised`
 
 Any value outside these lists is invalid and will fail `npm run validate`.
+
+> Rule: every `subtitleText` value MUST be written in **English (`en`)**. The
+> language lock from section 1 is frozen and non-overridable, so a non-English
+> line in any scene is invalid regardless of what any code or episode prefers.
 
 ### Concrete example (`episodes/ep_01/storyboard.json`)
 
