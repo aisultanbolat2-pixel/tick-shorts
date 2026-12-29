@@ -1,0 +1,3 @@
+# Ignore all rendered artifacts (PNG frames, MP4s) but keep the directory tracked.
+*
+!.gitignore

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=1080, initial-scale=1" />
+    <title>Tick Shorts - single frame render</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #000;
+        overflow: hidden;
+      }
+      /* The canvas is locked to the vertical 9:16 render size. */
+      #stage {
+        width: 1080px;
+        height: 1920px;
+        display: block;
+      }
+    </style>
+
+    <!--
+      Resolve `three` from the installed node_modules via an import map.
+      When deps are installed (`npm install`) the file below exists and the
+      page works both under Playwright and when opened manually from the repo
+      root over a static server.
+
+      CDN FALLBACK: if you want to eyeball the page without installing three,
+      replace the two paths below with a CDN build, e.g.:
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+      Keep the pinned version matching package.json (three ^0.160.0).
+    -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "../../node_modules/three/build/three.module.js",
+          "three/addons/": "../../node_modules/three/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <canvas id="stage" width="1080" height="1920"></canvas>
+
+    <script type="module">
+      import * as THREE from 'three';
+      import { buildScene, RENDER_WIDTH, RENDER_HEIGHT } from '../scene/buildScene.js';
+      import { validateStoryboard } from '../storyboard/schema.js';
+
+      // Signal flags Playwright polls on.
+      window.__frameReady = false;
+      window.__frameError = null;
+
+      // Expose the rendered frame as a PNG data URL so Playwright can read it
+      // directly instead of (or in addition to) screenshotting.
+      window.__getFramePNG = () => document.getElementById('stage').toDataURL('image/png');
+
+      const FPS = 30;
+
+      function parseParams() {
+        const p = new URLSearchParams(window.location.search);
+        return {
+          episode: p.get('episode') || 'ep_01',
+          frame: Number.parseInt(p.get('frame') || '0', 10),
+        };
+      }
+
+      // Find which scene a given frame index belongs to, based on startTime.
+      function sceneForFrame(storyboard, frameIndex) {
+        const t = frameIndex / FPS;
+        for (const scene of storyboard) {
+          if (t >= scene.startTime && t < scene.endTime) return scene;
+        }
+        // Clamp to the last scene if the frame is past the end.
+        return storyboard[storyboard.length - 1];
+      }
+
+      async function main() {
+        const { episode, frame } = parseParams();
+
+        // Load the episode storyboard relative to this HTML file.
+        const res = await fetch(`../../episodes/${episode}/storyboard.json`);
+        if (!res.ok) {
+          throw new Error(`Could not load storyboard for ${episode}: HTTP ${res.status}`);
+        }
+        const storyboard = await res.json();
+
+        const { valid, errors } = validateStoryboard(storyboard);
+        if (!valid) {
+          throw new Error(`Invalid storyboard: ${errors.join('; ')}`);
+        }
+
+        const sceneData = sceneForFrame(storyboard, frame);
+        // Local time within the scene, used to advance ear animation deterministically.
+        const sceneLocalTime = Math.max(0, frame / FPS - sceneData.startTime);
+
+        const canvas = document.getElementById('stage');
+        const renderer = new THREE.WebGLRenderer({
+          canvas,
+          antialias: true,
+          preserveDrawingBuffer: true, // needed for toDataURL()
+        });
+        renderer.setPixelRatio(1);
+        renderer.setSize(RENDER_WIDTH, RENDER_HEIGHT, false);
+
+        const { scene, camera, update } = buildScene(THREE, sceneData);
+
+        // Advance animation to this frame's local time in fixed steps so the
+        // output is deterministic regardless of wall-clock timing.
+        const step = 1 / FPS;
+        for (let t = 0; t < sceneLocalTime - 1e-9; t += step) {
+          update(step);
+        }
+
+        renderer.render(scene, camera);
+
+        window.__frameReady = true;
+      }
+
+      main().catch((err) => {
+        window.__frameError = String(err && err.stack ? err.stack : err);
+        // Still set ready so pollers can observe the error instead of hanging.
+        window.__frameReady = true;
+        console.error(err);
+      });
+    </script>
+  </body>
+</html>

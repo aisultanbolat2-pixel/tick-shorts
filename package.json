@@ -1,0 +1,21 @@
+{
+  "name": "tick-shorts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Pipeline that auto-generates vertical 3D 'In This Town' YouTube Shorts (9:16, 1080x1920 @ 30fps) starring the fixed hero Tick, rendered with Three.js + Playwright and assembled with FFmpeg.",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "validate": "node src/validate.js",
+    "render:frame": "node src/render/renderFrame.js",
+    "render:episode": "node -e \"console.log('render:episode is a pipeline placeholder. Full flow: 1) render every frame for the episode (loop renderFrame.js over the storyboard timeline at 30fps) -> output/<ep>/frame_%05d.png, 2) align audio to words via Whisper or supplied timecodes, 3) mux with FFmpeg into output/<ep>/final.mp4 with word-by-word subtitles. See README.md for the FFmpeg command.')\""
+  },
+  "dependencies": {
+    "three": "^0.160.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.40.0"
+  }
+}

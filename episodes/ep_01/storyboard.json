@@ -1,0 +1,52 @@
+[
+  {
+    "startTime": 0.0,
+    "endTime": 2.0,
+    "location": "town_square",
+    "cameraPreset": "wide_establish",
+    "tickAction": "idle",
+    "tickEmotion": "neutral",
+    "subtitleText": "Another quiet morning in this town.",
+    "sfx": "ambient_birds"
+  },
+  {
+    "startTime": 2.0,
+    "endTime": 4.0,
+    "location": "town_square",
+    "cameraPreset": "snap_zoom",
+    "tickAction": "shocked",
+    "tickEmotion": "surprised",
+    "subtitleText": "Wait... what is that?!",
+    "sfx": "whoosh"
+  },
+  {
+    "startTime": 4.0,
+    "endTime": 5.8,
+    "location": "back_alley",
+    "cameraPreset": "over_shoulder",
+    "tickAction": "sneak",
+    "tickEmotion": "scared",
+    "subtitleText": "Okay, stay quiet, stay low.",
+    "sfx": "tiptoe"
+  },
+  {
+    "startTime": 5.8,
+    "endTime": 7.9,
+    "location": "back_alley",
+    "cameraPreset": "dutch_angle",
+    "tickAction": "run",
+    "tickEmotion": "angry",
+    "subtitleText": "Nope, nope, running now!",
+    "sfx": "footsteps_fast"
+  },
+  {
+    "startTime": 7.9,
+    "endTime": 10.0,
+    "location": "rooftop",
+    "cameraPreset": "close_up",
+    "tickAction": "talk",
+    "tickEmotion": "happy",
+    "subtitleText": "And that is how Tick saved the day.",
+    "sfx": ""
+  }
+]
