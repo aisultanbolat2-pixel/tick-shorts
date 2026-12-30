@@ -10,7 +10,9 @@
   "scripts": {
     "validate": "node src/validate.js",
     "render:frame": "node src/render/renderFrame.js",
-    "render:episode": "node -e \"console.log('render:episode is a pipeline placeholder. Full flow: 1) render every frame for the episode (loop renderFrame.js over the storyboard timeline at 30fps) -> output/<ep>/frame_%05d.png, 2) align audio to words via Whisper or supplied timecodes, 3) mux with FFmpeg into output/<ep>/final.mp4 with word-by-word subtitles. See README.md for the FFmpeg command.')\""
+    "render:episode": "node src/render/renderEpisode.js",
+    "render:preview": "node src/render/renderEpisode.js --mode preview",
+    "render:stills": "node src/render/renderStills.js"
   },
   "dependencies": {
     "three": "^0.160.0"

@@ -70,22 +70,75 @@ npm install                      # installs three + @playwright/test
 npx playwright install chromium  # downloads the headless Chromium build
 ```
 
+## Tick models
+
+- **Main:** `assets/characters/tick.glb`, driven by `src/character/TickAsset.js`
+  (`loadTickTemplate()` once, then `tickFromTemplate()`; every frame is posed
+  with `sample(absoluteTime, { action, emotion, actionTime, lookX })`, which
+  moves arms, legs, head, eyes, brows, ears and mouth for the emotion).
+- **Backup:** the procedural Tick in `src/character/Tick.js`. Render it with
+  `--procedural` on either command below.
+
 ## Render a single frame
 
 ```bash
-npm run render:frame -- --episode ep_01 --frame 0
-# writes output/ep_01/frame_00000.png
+npm run render:frame -- --episode ep_01 --frame 0                # GLB Tick
+npm run render:frame -- --episode ep_01 --frame 0 --procedural   # backup Tick
+# writes output/ep_01/frame_00000.png / procedural_frame_00000.png
 ```
 
-Arguments default to `--episode ep_01 --frame 0`. `renderFrame.js` loads
-`src/render/scene.html` in headless Chromium at a 1080x1920 viewport, waits for
-`window.__frameReady`, and writes the PNG. You can also open `scene.html`
-manually over a static server (e.g. `npx serve .`, then browse to
-`/src/render/scene.html?episode=ep_01&frame=0`) to eyeball a frame; switch the
-import map to the CDN build noted in the file if you have not installed `three`.
+Add `--mode preview` for a 360x640 still. Both commands load the same render
+stage, `src/render/scene.html`, served over a local HTTP server.
 
-`npm run render:episode` is a placeholder that documents the full-episode loop
-(render every frame across the timeline, align audio, then FFmpeg mux).
+## Render a video
+
+```bash
+npm run render:episode -- --episode ep_01 --mode preview   # 360x640 @ 30fps
+npm run render:episode -- --episode ep_01 --mode final     # 1080x1920 @ 30fps
+# writes output/ep_01/ep_01_<mode>.mp4
+```
+
+`renderEpisode.js` launches Chromium once, loads the storyboard, street and
+`tick.glb` once, then for each frame poses Tick and the camera from the frame's
+absolute time (each storyboard `cameraPreset` has an in-shot camera move,
+`CAMERA_MOVES` in `buildScene.js`). Raw RGBA frames are piped into FFmpeg's
+stdin, so no PNG sequence is written. Afterwards ffprobe checks size, frame
+count, frame rate and duration and the command fails on any mismatch. Options:
+`--duration <sec>` (default: storyboard end), `--out <path>`, `--procedural`.
+No audio or subtitles yet.
+
+GitHub Actions: **Render Tick Video** (`.github/workflows/render-video.yml`)
+runs a 10 s preview on pull requests that touch the pipeline, or manually with
+episode / mode / duration inputs. It renders, probes and fully decodes the MP4,
+then uploads it with a strip of one still per shot.
+**Render Tick Frame** renders frame 0 with both Tick models.
+
+## Version-2 episodes and the asset library
+
+`episodes/ep_02/storyboard.json` uses the version-2 format: an object with
+`version: 2`, `duration`, `lighting`, `events` (for example a `timeFreeze`),
+`locations.<name>.cast` (props and NPCs with positions, motion and attachments)
+and `shots`. Shots keep every legacy field and the 1.5-2.5 s rule, and add a
+keyframed `camera` (absolute times, optional `relativeTo: "tick"` or `orbit`),
+`tick` keys (action, moveAmount, expression, lookX/lookY, glow, arm pose,
+blinks), `effects` and a `review` time for stills. Legacy array storyboards
+such as ep_01 still render through `buildScene.js`.
+
+- `src/scene/episodeStage.js` interprets the data. The world clock stops at a
+  time freeze, while Tick stays on real time.
+- `src/library/`: `assets.js` (cached GLB loading), `materials.js` (palette,
+  material cache, canvas textures), `lighting.js` (presets), `props.js`,
+  `npcs.js`, `effects.js`.
+- `src/locations/`: compact sets: `school_street`, `ice_cream_stand`,
+  `school_clock`, `basketball_court`.
+
+Review stills (one per shot at its `review` time, plus a contact sheet):
+
+```bash
+npm run render:stills -- --episode ep_02 --mode review   # 540x960
+```
+
+The **Render Review Stills** workflow runs this on pull requests and on demand.
 
 ## Offline validation (no third-party deps)
 

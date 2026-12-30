@@ -1,0 +1,2396 @@
+{
+  "version": 2,
+  "title": "The Other Me",
+  "part": 2,
+  "fps": 30,
+  "duration": 32.0,
+  "lighting": "sunny_morning",
+  "startFrozen": true,
+  "clearOccluders": true,
+  "narration": {
+    "voice": "episodes/ep_03/voice.mp3",
+    "script": "episodes/ep_03/script.md",
+    "anchors": [
+      {
+        "line": 0,
+        "word": "play",
+        "t": 0.33
+      },
+      {
+        "line": 0,
+        "word": "Everyone",
+        "t": 3.45
+      },
+      {
+        "line": 1,
+        "word": "good",
+        "t": 7.35
+      },
+      {
+        "line": 1,
+        "word": "him",
+        "t": 8.6
+      },
+      {
+        "line": 1,
+        "word": "waved",
+        "t": 9.2
+      },
+      {
+        "line": 1,
+        "word": "Like",
+        "t": 10.45
+      },
+      {
+        "line": 2,
+        "word": "She",
+        "t": 14.1
+      },
+      {
+        "line": 2,
+        "word": "video",
+        "t": 16.6
+      },
+      {
+        "line": 3,
+        "word": "Two",
+        "t": 19.6
+      },
+      {
+        "line": 3,
+        "word": "pressed",
+        "t": 21.45
+      },
+      {
+        "line": 3,
+        "word": "star",
+        "t": 23.2
+      },
+      {
+        "line": 4,
+        "word": "frozen",
+        "t": 26.3
+      },
+      {
+        "line": 5,
+        "word": "I",
+        "t": 30.0
+      }
+    ],
+    "lines": [
+      {
+        "start": 0.1,
+        "text": "He pressed play, and the whole town came back to life. Everyone... except me."
+      },
+      {
+        "start": 5.0,
+        "text": "My best friend walked right past me, and said good morning... to him. And he waved back. Like he'd been me all along."
+      },
+      {
+        "start": 12.0,
+        "text": "Only the girl in purple noticed. She walked up and pulled out her phone. A video from yesterday."
+      },
+      {
+        "start": 17.9,
+        "text": "Same bench. Same morning. Two of me. And the one who pressed play had a tiny blue star on his palm."
+      },
+      {
+        "start": 24.5,
+        "text": "I didn't have to look down. My frozen hand was right in front of my face."
+      },
+      {
+        "start": 28.6,
+        "text": "Yesterday... I was the one who pressed play."
+      }
+    ]
+  },
+  "audio": {
+    "music": {
+      "gain": 0.3,
+      "intensity": [
+        {
+          "t": 0,
+          "v": 0.3
+        },
+        {
+          "t": 12,
+          "v": 0.5
+        },
+        {
+          "t": 24.4,
+          "v": 0.75
+        },
+        {
+          "t": 30,
+          "v": 1.0
+        }
+      ]
+    },
+    "ambience": {
+      "gain": 0.55
+    },
+    "freezeBed": {
+      "gain": 0.6
+    },
+    "duck": 0.55,
+    "cues": [
+      {
+        "t": 0.2,
+        "sfx": "button_click",
+        "gain": 0.9
+      },
+      {
+        "t": 0.4,
+        "sfx": "birds",
+        "gain": 0.55
+      },
+      {
+        "t": 0.55,
+        "sfx": "bus_pass",
+        "gain": 0.75,
+        "options": {
+          "dir": 1
+        }
+      },
+      {
+        "t": 3.45,
+        "sfx": "heartbeat",
+        "gain": 0.8
+      },
+      {
+        "t": 5.0,
+        "sfx": "footsteps",
+        "gain": 0.45,
+        "options": {
+          "steps": 7,
+          "interval": 0.33,
+          "pan": -0.2
+        }
+      },
+      {
+        "t": 12.65,
+        "sfx": "footsteps",
+        "gain": 0.4,
+        "options": {
+          "steps": 9,
+          "interval": 0.3,
+          "seed": 37,
+          "pan": 0.2
+        }
+      },
+      {
+        "t": 15.7,
+        "sfx": "whoosh",
+        "gain": 0.25,
+        "options": {
+          "duration": 0.4
+        }
+      },
+      {
+        "t": 16.85,
+        "sfx": "phone_tap",
+        "gain": 0.7
+      },
+      {
+        "t": 16.95,
+        "sfx": "whoosh",
+        "gain": 0.5,
+        "options": {
+          "duration": 0.85
+        }
+      },
+      {
+        "t": 17.78,
+        "sfx": "glitch",
+        "gain": 0.55
+      },
+      {
+        "t": 17.9,
+        "sfx": "rec_beep",
+        "gain": 0.45
+      },
+      {
+        "t": 21.47,
+        "sfx": "button_click",
+        "gain": 0.8
+      },
+      {
+        "t": 21.9,
+        "sfx": "bus_pass",
+        "gain": 0.5,
+        "options": {
+          "dir": 1,
+          "duration": 2.4
+        }
+      },
+      {
+        "t": 22.6,
+        "sfx": "whoosh",
+        "gain": 0.35,
+        "options": {
+          "duration": 0.5
+        }
+      },
+      {
+        "t": 24.3,
+        "sfx": "glitch",
+        "gain": 0.5,
+        "options": {
+          "duration": 0.3
+        }
+      },
+      {
+        "t": 26.0,
+        "sfx": "sting_low",
+        "gain": 0.75
+      },
+      {
+        "t": 28.4,
+        "sfx": "whoosh",
+        "gain": 0.3,
+        "options": {
+          "duration": 0.6,
+          "up": false
+        }
+      },
+      {
+        "t": 30.55,
+        "sfx": "riser",
+        "gain": 0.55,
+        "options": {
+          "duration": 1.45
+        }
+      }
+    ]
+  },
+  "rigs": {
+    "twin": {
+      "symbol": "play"
+    }
+  },
+  "events": [
+    {
+      "type": "timeResume",
+      "time": 0.33,
+      "gradeIn": 0.45,
+      "origin": "twin",
+      "pulse": {
+        "duration": 0.75,
+        "color": "#7DFFD8"
+      }
+    },
+    {
+      "type": "timeFreeze",
+      "time": 17.8,
+      "gradeIn": 0,
+      "pulse": false,
+      "sfx": false
+    },
+    {
+      "type": "timeResume",
+      "time": 21.7,
+      "gradeIn": 0.45,
+      "origin": "twin_y",
+      "pulse": {
+        "duration": 0.75,
+        "color": "#7DFFD8"
+      }
+    }
+  ],
+  "actors": [
+    {
+      "id": "tick",
+      "rig": "tick",
+      "location": "school_street",
+      "visible": [
+        [
+          0,
+          17.8
+        ],
+        [
+          24.4,
+          40
+        ]
+      ],
+      "position": [
+        -15.4,
+        0,
+        0.6
+      ],
+      "heading": 90,
+      "freezeAt": 0.33,
+      "palmStar": "R",
+      "blinks": [],
+      "emotion": "surprised",
+      "note": "Real Tick (pause hoodie, blue star on his right palm). Frozen mid-reach when the double presses play; only his eyes move.",
+      "keys": [
+        {
+          "t": 0,
+          "action": "idle",
+          "expression": "alarmed",
+          "poseWeight": 1,
+          "pose": {
+            "armRX": -1.42,
+            "armRZ": -0.08,
+            "elbowR": -0.32,
+            "armLX": -0.32,
+            "armLZ": 0.3,
+            "elbowL": -0.35
+          },
+          "lookX": 0,
+          "lookY": 0.02
+        },
+        {
+          "t": 0.33,
+          "pose": {
+            "armRX": -1.68,
+            "armRZ": -0.06,
+            "elbowR": -0.12,
+            "armLX": -0.45,
+            "armLZ": 0.36,
+            "elbowL": -0.42
+          },
+          "ease": "out"
+        },
+        {
+          "t": 3.55,
+          "lookX": 0
+        },
+        {
+          "t": 3.72,
+          "lookX": 0.75,
+          "ease": "out"
+        },
+        {
+          "t": 4.15,
+          "lookX": 0.75
+        },
+        {
+          "t": 4.32,
+          "lookX": -0.7,
+          "ease": "out"
+        },
+        {
+          "t": 4.75,
+          "lookX": -0.7
+        },
+        {
+          "t": 4.92,
+          "lookX": 0.0
+        },
+        {
+          "t": 5.6,
+          "lookX": 0.0
+        },
+        {
+          "t": 6.2,
+          "lookX": 0.55
+        },
+        {
+          "t": 7.0,
+          "lookX": 0.5
+        },
+        {
+          "t": 10.4,
+          "lookX": 0.5
+        },
+        {
+          "t": 12.0,
+          "lookX": 0.95,
+          "lookY": -0.05
+        },
+        {
+          "t": 12.3,
+          "lookX": 0.95
+        },
+        {
+          "t": 12.55,
+          "lookX": 0.1,
+          "lookY": 0.02
+        },
+        {
+          "t": 15.2,
+          "lookX": 0.1,
+          "lookY": 0.02
+        },
+        {
+          "t": 15.6,
+          "lookX": 0.0,
+          "lookY": 0.2
+        },
+        {
+          "t": 24.5,
+          "lookX": 0.0,
+          "lookY": 0.2
+        },
+        {
+          "t": 25.15,
+          "lookX": 0.6,
+          "lookY": -0.55
+        },
+        {
+          "t": 29.7,
+          "lookX": 0.6,
+          "lookY": -0.55
+        },
+        {
+          "t": 30.05,
+          "lookX": 0.08,
+          "lookY": 0.0,
+          "ease": "out"
+        },
+        {
+          "t": 30.3,
+          "pupilScale": 1
+        },
+        {
+          "t": 30.95,
+          "pupilScale": 0.74,
+          "ease": "out"
+        }
+      ]
+    },
+    {
+      "id": "twin",
+      "rig": "twin",
+      "location": "school_street",
+      "visible": [
+        [
+          0,
+          17.8
+        ],
+        [
+          24.4,
+          40
+        ]
+      ],
+      "seatHeight": 1.12,
+      "position": [
+        -11.02,
+        0,
+        0.6
+      ],
+      "heading": -90,
+      "note": "The double (play hoodie, no star). Presses play, takes Tick's place, walks to school with his best friend.",
+      "paths": [
+        {
+          "from": 10.3,
+          "points": [
+            [
+              -12.0,
+              0.6
+            ],
+            [
+              -12.3,
+              -2.4
+            ],
+            [
+              -12.4,
+              -17.6
+            ]
+          ]
+        }
+      ],
+      "keys": [
+        {
+          "t": 0,
+          "action": "idle",
+          "expression": "cold",
+          "sit": 1,
+          "poseWeight": 1,
+          "pose": {
+            "armRX": -0.62,
+            "armRZ": 0.1,
+            "elbowR": -0.75,
+            "armLX": -0.62,
+            "armLZ": -0.1,
+            "elbowL": -0.75
+          },
+          "lookX": 0,
+          "lookY": 0.02,
+          "ikR": 1,
+          "ikRTarget": "chest",
+          "ikRFrom": "chestHover",
+          "ikRPress": 0.25,
+          "glow": 0
+        },
+        {
+          "t": 0.22,
+          "ikRPress": 1,
+          "ease": "in"
+        },
+        {
+          "t": 0.24,
+          "glow": 0
+        },
+        {
+          "t": 0.4,
+          "glow": 1,
+          "ease": "out"
+        },
+        {
+          "t": 0.5,
+          "ikRPress": 1
+        },
+        {
+          "t": 0.62,
+          "expression": "smirk",
+          "blend": 0.35
+        },
+        {
+          "t": 0.8,
+          "ikRPress": 0
+        },
+        {
+          "t": 0.8,
+          "ikR": 1
+        },
+        {
+          "t": 1.2,
+          "ikR": 0
+        },
+        {
+          "t": 1.8,
+          "glow": 0.35
+        },
+        {
+          "t": 4.1,
+          "sit": 1,
+          "position": [
+            -11.02,
+            0,
+            0.6
+          ],
+          "poseWeight": 1
+        },
+        {
+          "t": 4.8,
+          "sit": 0,
+          "position": [
+            -12.0,
+            0,
+            0.6
+          ],
+          "poseWeight": 0,
+          "ease": "inOut"
+        },
+        {
+          "t": 6.9,
+          "heading": -90
+        },
+        {
+          "t": 7.45,
+          "heading": -142.9
+        },
+        {
+          "t": 6.95,
+          "expression": "grin",
+          "blend": 0.3
+        },
+        {
+          "t": 8.7,
+          "poseWeight": 0
+        },
+        {
+          "t": 8.95,
+          "poseWeight": 1,
+          "pose": {
+            "armRX": -2.05,
+            "armRZ": 0.2,
+            "elbowR": -0.35
+          }
+        },
+        {
+          "t": 9.13,
+          "pose": {
+            "armRX": -2.05,
+            "elbowR": -0.35,
+            "armRZ": 0.5
+          }
+        },
+        {
+          "t": 9.31,
+          "pose": {
+            "armRX": -2.05,
+            "elbowR": -0.35,
+            "armRZ": 0.15
+          }
+        },
+        {
+          "t": 9.49,
+          "pose": {
+            "armRX": -2.05,
+            "elbowR": -0.35,
+            "armRZ": 0.5
+          }
+        },
+        {
+          "t": 9.67,
+          "pose": {
+            "armRX": -2.05,
+            "elbowR": -0.35,
+            "armRZ": 0.15
+          }
+        },
+        {
+          "t": 9.85,
+          "pose": {
+            "armRX": -2.05,
+            "elbowR": -0.35,
+            "armRZ": 0.5
+          }
+        },
+        {
+          "t": 10.0,
+          "poseWeight": 1
+        },
+        {
+          "t": 10.3,
+          "poseWeight": 0
+        },
+        {
+          "t": 10.05,
+          "expression": "cold",
+          "blend": 0.35
+        },
+        {
+          "t": 10.3,
+          "action": "walk",
+          "moveAmount": 0.78
+        },
+        {
+          "t": 18.9,
+          "action": "idle"
+        },
+        {
+          "t": 28.55,
+          "heading": 180
+        },
+        {
+          "t": 29.15,
+          "heading": 360,
+          "ease": "inOut"
+        },
+        {
+          "t": 28.9,
+          "expression": "smirk",
+          "blend": 0.3
+        },
+        {
+          "t": 29.3,
+          "glow": 0.35
+        },
+        {
+          "t": 29.7,
+          "glow": 1,
+          "ease": "out"
+        },
+        {
+          "t": 29.4,
+          "ikR": 0
+        },
+        {
+          "t": 30.0,
+          "ikR": 1,
+          "ikRTarget": "chest",
+          "ikRFrom": "chestHover",
+          "ikRPress": 0.0
+        },
+        {
+          "t": 31.6,
+          "ikRPress": 0.75,
+          "ease": "in"
+        }
+      ]
+    },
+    {
+      "id": "tick_y",
+      "rig": "tick",
+      "location": "school_street",
+      "visible": [
+        [
+          17.8,
+          24.4
+        ]
+      ],
+      "position": [
+        -15.4,
+        0,
+        0.6
+      ],
+      "heading": 90,
+      "freezeAt": 21.7,
+      "emotion": "surprised",
+      "blinks": [
+        18.6,
+        20.3
+      ],
+      "note": "Yesterday's recording: the pause-hoodie Tick (no star) is the one who gets frozen.",
+      "keys": [
+        {
+          "t": 17.8,
+          "action": "idle",
+          "expression": "alarmed",
+          "poseWeight": 1,
+          "pose": {
+            "armRX": -1.0,
+            "armRZ": -0.1,
+            "elbowR": -0.5,
+            "armLX": -0.3,
+            "armLZ": 0.25,
+            "elbowL": -0.35
+          },
+          "lookX": 0
+        },
+        {
+          "t": 19.3,
+          "pose": {
+            "armRX": -1.42,
+            "armRZ": -0.08,
+            "elbowR": -0.32,
+            "armLX": -0.32,
+            "armLZ": 0.3,
+            "elbowL": -0.35
+          }
+        },
+        {
+          "t": 21.65,
+          "pose": {
+            "armRX": -1.68,
+            "armRZ": -0.06,
+            "elbowR": -0.12,
+            "armLX": -0.45,
+            "armLZ": 0.36,
+            "elbowL": -0.42
+          },
+          "ease": "out"
+        },
+        {
+          "t": 20.6,
+          "expression": "scared",
+          "blend": 0.3
+        },
+        {
+          "t": 21.35,
+          "expression": "alarmed",
+          "blend": 0.2
+        }
+      ]
+    },
+    {
+      "id": "twin_y",
+      "rig": "twin",
+      "location": "school_street",
+      "visible": [
+        [
+          17.8,
+          24.4
+        ]
+      ],
+      "seatHeight": 1.12,
+      "position": [
+        -11.02,
+        0,
+        0.6
+      ],
+      "heading": -90,
+      "palmStar": "R",
+      "note": "Yesterday's recording: the play-hoodie Tick on the bench has the blue star on his right palm.",
+      "keys": [
+        {
+          "t": 17.8,
+          "action": "idle",
+          "expression": "cold",
+          "sit": 1,
+          "poseWeight": 1,
+          "pose": {
+            "armRX": -0.62,
+            "armRZ": 0.1,
+            "elbowR": -0.75,
+            "armLX": -0.62,
+            "armLZ": -0.1,
+            "elbowL": -0.75
+          },
+          "lookX": 0,
+          "lookY": 0.02,
+          "glow": 0
+        },
+        {
+          "t": 19.9,
+          "expression": "smirk",
+          "blend": 0.4
+        },
+        {
+          "t": 20.15,
+          "lookX": 0
+        },
+        {
+          "t": 20.35,
+          "lookX": 0.65,
+          "ease": "out"
+        },
+        {
+          "t": 20.75,
+          "lookX": 0.65
+        },
+        {
+          "t": 20.95,
+          "lookX": 0
+        },
+        {
+          "t": 20.9,
+          "ikR": 0
+        },
+        {
+          "t": 21.25,
+          "ikR": 1,
+          "ikRTarget": "chest",
+          "ikRFrom": "chestHover",
+          "ikRPress": 0
+        },
+        {
+          "t": 21.5,
+          "ikRPress": 1,
+          "ease": "in"
+        },
+        {
+          "t": 21.52,
+          "glow": 0
+        },
+        {
+          "t": 21.68,
+          "glow": 1,
+          "ease": "out"
+        },
+        {
+          "t": 21.95,
+          "ikRPress": 1
+        },
+        {
+          "t": 22.2,
+          "ikRPress": 0
+        },
+        {
+          "t": 22.2,
+          "ikR": 1
+        },
+        {
+          "t": 22.5,
+          "ikR": 0
+        },
+        {
+          "t": 22.3,
+          "pose": {
+            "armRX": -0.62,
+            "armRZ": 0.1,
+            "elbowR": -0.75,
+            "armLX": -0.62,
+            "armLZ": -0.1,
+            "elbowL": -0.75
+          }
+        },
+        {
+          "t": 22.75,
+          "pose": {
+            "armRX": -0.3,
+            "armRZ": 1.7,
+            "elbowR": -0.15,
+            "armLX": -0.62,
+            "armLZ": -0.1,
+            "elbowL": -0.75
+          }
+        },
+        {
+          "t": 22.4,
+          "lookX": 0
+        },
+        {
+          "t": 22.7,
+          "lookX": 0.6
+        },
+        {
+          "t": 22.55,
+          "expression": "grin",
+          "blend": 0.3
+        },
+        {
+          "t": 23.0,
+          "glow": 0.4
+        },
+        {
+          "t": 22.95,
+          "pose": {
+            "armRX": -0.3,
+            "elbowR": -0.15,
+            "armLX": -0.62,
+            "armLZ": -0.1,
+            "elbowL": -0.75,
+            "armRZ": 1.55
+          }
+        },
+        {
+          "t": 23.17,
+          "pose": {
+            "armRX": -0.3,
+            "elbowR": -0.15,
+            "armLX": -0.62,
+            "armLZ": -0.1,
+            "elbowL": -0.75,
+            "armRZ": 1.82
+          }
+        },
+        {
+          "t": 23.39,
+          "pose": {
+            "armRX": -0.3,
+            "elbowR": -0.15,
+            "armLX": -0.62,
+            "armLZ": -0.1,
+            "elbowL": -0.75,
+            "armRZ": 1.55
+          }
+        },
+        {
+          "t": 23.75,
+          "pose": {
+            "armRX": -0.3,
+            "armRZ": 1.7,
+            "elbowR": -0.15,
+            "armLX": -0.62,
+            "armLZ": -0.1,
+            "elbowL": -0.75
+          }
+        }
+      ]
+    }
+  ],
+  "locations": {
+    "school_street": {
+      "cast": [
+        {
+          "id": "bench_main",
+          "prop": "bench",
+          "position": [
+            -11.1,
+            0,
+            0.6
+          ],
+          "heading": -90
+        },
+        {
+          "id": "bus",
+          "prop": "schoolBus",
+          "position": [
+            -27,
+            -0.25,
+            -5.6
+          ],
+          "heading": 0,
+          "motion": {
+            "type": "linear",
+            "velocity": [
+              9,
+              0,
+              0
+            ]
+          },
+          "visible": [
+            [
+              0,
+              17.8
+            ],
+            [
+              24.4,
+              40
+            ]
+          ]
+        },
+        {
+          "id": "bus_y",
+          "prop": "schoolBus",
+          "position": [
+            -160.76,
+            -0.25,
+            -5.6
+          ],
+          "heading": 0,
+          "motion": {
+            "type": "linear",
+            "velocity": [
+              8,
+              0,
+              0
+            ]
+          },
+          "visible": [
+            [
+              17.8,
+              24.4
+            ]
+          ]
+        },
+        {
+          "id": "bird_a",
+          "prop": "bird",
+          "position": [
+            -13.6,
+            4.4,
+            2.6
+          ],
+          "heading": 0,
+          "motion": {
+            "type": "linear",
+            "velocity": [
+              2.6,
+              1.7,
+              1.2
+            ]
+          },
+          "phase": 0.4,
+          "visible": [
+            [
+              0,
+              17.8
+            ]
+          ]
+        },
+        {
+          "id": "bird_b",
+          "prop": "bird",
+          "options": {
+            "color": "white"
+          },
+          "position": [
+            -12.2,
+            5.0,
+            3.4
+          ],
+          "heading": 0,
+          "motion": {
+            "type": "linear",
+            "velocity": [
+              3.0,
+              2.1,
+              -0.6
+            ]
+          },
+          "phase": 2.1,
+          "visible": [
+            [
+              0,
+              17.8
+            ]
+          ]
+        },
+        {
+          "id": "kid_pink",
+          "npc": "kid_backpack_pink",
+          "position": [
+            -22,
+            0,
+            -15.0
+          ],
+          "heading": 90,
+          "motion": {
+            "type": "walk",
+            "speed": 1.6
+          },
+          "phase": 0.4,
+          "groundShadow": 0.9,
+          "visible": [
+            [
+              0,
+              17.8
+            ],
+            [
+              24.4,
+              40
+            ]
+          ]
+        },
+        {
+          "id": "kid_mint",
+          "npc": "kid_mint",
+          "position": [
+            -28,
+            0,
+            -15.3
+          ],
+          "heading": 90,
+          "motion": {
+            "type": "walk",
+            "speed": 1.6
+          },
+          "phase": 1.2,
+          "groundShadow": 0.9,
+          "visible": [
+            [
+              0,
+              17.8
+            ],
+            [
+              24.4,
+              40
+            ]
+          ]
+        },
+        {
+          "id": "kid_y",
+          "npc": "kid_backpack_yellow",
+          "position": [
+            -46.452,
+            0,
+            -2.3
+          ],
+          "heading": 90,
+          "motion": {
+            "type": "walk",
+            "speed": 1.6
+          },
+          "phase": 1.9,
+          "groundShadow": 0.9,
+          "visible": [
+            [
+              17.8,
+              24.4
+            ]
+          ]
+        },
+        {
+          "id": "adult_y",
+          "npc": "adult_butter",
+          "position": [
+            11.964,
+            0,
+            -15.0
+          ],
+          "heading": -90,
+          "motion": {
+            "type": "walk",
+            "speed": 1.2
+          },
+          "phase": 0.7,
+          "groundShadow": 1.0,
+          "visible": [
+            [
+              17.8,
+              24.4
+            ]
+          ]
+        },
+        {
+          "id": "friend",
+          "npc": "best_friend",
+          "clock": "real",
+          "visible": [
+            [
+              0,
+              17.8
+            ],
+            [
+              24.4,
+              40
+            ]
+          ],
+          "groundShadow": 0.9,
+          "note": "Tick's best friend. Walks past the frozen Tick and greets the double.",
+          "position": [
+            -21.5,
+            0,
+            -1.45
+          ],
+          "heading": 90,
+          "paths": [
+            {
+              "from": 3.6,
+              "points": [
+                [
+                  -21.5,
+                  -1.45
+                ],
+                [
+                  -13.4,
+                  -1.25
+                ]
+              ],
+              "speed": 2.2
+            },
+            {
+              "from": 11.1,
+              "points": [
+                [
+                  -13.4,
+                  -1.25
+                ],
+                [
+                  -14.6,
+                  -17.4
+                ]
+              ],
+              "speed": 2.25
+            }
+          ],
+          "keys": [
+            {
+              "t": 0,
+              "pose": "walk",
+              "mood": "neutral"
+            },
+            {
+              "t": 6.3,
+              "pose": "walk_wave",
+              "mood": "happy"
+            },
+            {
+              "t": 7.25,
+              "pose": "wave",
+              "mood": "talk",
+              "blend": 0.25
+            },
+            {
+              "t": 7.25,
+              "heading": 88
+            },
+            {
+              "t": 7.6,
+              "heading": 37.1
+            },
+            {
+              "t": 7.95,
+              "pose": "talk",
+              "blend": 0.35
+            },
+            {
+              "t": 8.25,
+              "mood": "happy"
+            },
+            {
+              "t": 8.7,
+              "pose": "idle",
+              "blend": 0.4
+            },
+            {
+              "t": 9.3,
+              "mood": "talk"
+            },
+            {
+              "t": 9.9,
+              "mood": "happy"
+            }
+          ]
+        },
+        {
+          "id": "girl",
+          "npc": "girl_purple",
+          "clock": "real",
+          "visible": [
+            [
+              0,
+              17.8
+            ],
+            [
+              24.4,
+              40
+            ]
+          ],
+          "groundShadow": 0.9,
+          "note": "The girl in purple: the only one who notices. Shows the recording from yesterday.",
+          "position": [
+            -8.0,
+            0,
+            -1.85
+          ],
+          "heading": -90,
+          "blinks": [
+            15.62,
+            26.9
+          ],
+          "paths": [
+            {
+              "from": 12.6,
+              "points": [
+                [
+                  -8.0,
+                  -1.85
+                ],
+                [
+                  -12.5,
+                  -1.95
+                ],
+                [
+                  -12.6,
+                  1.45
+                ]
+              ],
+              "speed": 2.7
+            }
+          ],
+          "keys": [
+            {
+              "t": 0,
+              "pose": "idle",
+              "mood": "serious",
+              "headPitch": 6
+            },
+            {
+              "t": 15.55,
+              "heading": -1.7
+            },
+            {
+              "t": 15.9,
+              "heading": -90
+            },
+            {
+              "t": 15.7,
+              "pose": "phone_show",
+              "blend": 0.45
+            },
+            {
+              "t": 25.6,
+              "pose": "idle",
+              "blend": 0.7
+            },
+            {
+              "t": 26.0,
+              "mood": "worried"
+            }
+          ]
+        },
+        {
+          "id": "phone",
+          "prop": "phone",
+          "clock": "real",
+          "scale": 0.72,
+          "visible": [
+            [
+              15.68,
+              17.8
+            ],
+            [
+              24.4,
+              40
+            ]
+          ],
+          "holdBy": {
+            "id": "girl",
+            "hand": "L",
+            "offset": [
+              0,
+              -2.07,
+              0.3
+            ],
+            "rotation": [
+              90,
+              60,
+              0
+            ]
+          },
+          "keys": [
+            {
+              "t": 0,
+              "ui": "play"
+            },
+            {
+              "t": 16.85,
+              "ui": "none"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "shots": [
+    {
+      "startTime": 0.0,
+      "endTime": 1.8,
+      "location": "school_street",
+      "cameraPreset": "over_shoulder",
+      "tickAction": "idle",
+      "tickEmotion": "surprised",
+      "subtitleText": "He pressed play, and the whole town",
+      "sfx": "play_press_time_resume",
+      "note": "Hook: the double on the bench presses PLAY, cyan pulse, the frozen world snaps back into motion; Tick freezes mid-reach.",
+      "review": 0.45,
+      "camera": {
+        "keys": [
+          {
+            "t": 0.0,
+            "position": [
+              -22.501,
+              3.4,
+              5.247
+            ],
+            "target": [
+              -11.0,
+              2.1,
+              0.6
+            ],
+            "fov": 35
+          },
+          {
+            "t": 1.8,
+            "position": [
+              -20.537,
+              3.35,
+              4.071
+            ],
+            "target": [
+              -11.0,
+              2.15,
+              0.6
+            ],
+            "fov": 35
+          }
+        ],
+        "shake": 0.008
+      },
+      "shadowFocus": [
+        -13.2,
+        0,
+        0.0
+      ],
+      "shadowRadius": 14
+    },
+    {
+      "startTime": 1.8,
+      "endTime": 3.4,
+      "location": "school_street",
+      "cameraPreset": "wide_establish",
+      "tickAction": "idle",
+      "tickEmotion": "surprised",
+      "subtitleText": "came back to life.",
+      "sfx": "bus_pass_birds",
+      "note": "Reverse wide: Tick frozen reaching (blue star on his palm, small), bus and people moving behind him.",
+      "review": 2.6,
+      "camera": {
+        "keys": [
+          {
+            "t": 1.8,
+            "position": [
+              -4.981,
+              3.0,
+              12.817
+            ],
+            "target": [
+              -15.4,
+              2.0,
+              0.4
+            ],
+            "fov": 42
+          },
+          {
+            "t": 3.4,
+            "position": [
+              -5.427,
+              3.1,
+              10.728
+            ],
+            "target": [
+              -15.4,
+              2.1,
+              0.4
+            ],
+            "fov": 42
+          }
+        ]
+      },
+      "shadowFocus": [
+        -14.0,
+        0,
+        -1.5
+      ],
+      "shadowRadius": 16
+    },
+    {
+      "startTime": 3.4,
+      "endTime": 5.0,
+      "location": "school_street",
+      "cameraPreset": "close_up",
+      "tickAction": "idle",
+      "tickEmotion": "surprised",
+      "subtitleText": "Everyone... except me.",
+      "sfx": "heartbeat",
+      "note": "Close-up: only his eyes move, darting left and right. Petals fall past.",
+      "review": 4.2,
+      "camera": {
+        "keys": [
+          {
+            "t": 3.4,
+            "position": [
+              -8.75,
+              3.15,
+              4.976
+            ],
+            "target": [
+              -15.0,
+              2.95,
+              0.6
+            ],
+            "fov": 30
+          },
+          {
+            "t": 5.0,
+            "position": [
+              -9.902,
+              3.1,
+              4.583
+            ],
+            "target": [
+              -15.0,
+              2.95,
+              0.6
+            ],
+            "fov": 30
+          }
+        ]
+      }
+    },
+    {
+      "startTime": 5.0,
+      "endTime": 7.0,
+      "location": "school_street",
+      "cameraPreset": "tracking",
+      "tickAction": "idle",
+      "tickEmotion": "surprised",
+      "subtitleText": "My best friend walked right past me",
+      "sfx": "footsteps_friend",
+      "note": "Tracking: the best friend walks behind frozen Tick without noticing, starts waving at someone ahead.",
+      "review": 6.35,
+      "camera": {
+        "keys": [
+          {
+            "t": 5.0,
+            "position": [
+              -8.635,
+              2.6,
+              -13.403
+            ],
+            "target": [
+              -17.6,
+              2.3,
+              -0.6
+            ],
+            "fov": 40
+          },
+          {
+            "t": 7.0,
+            "position": [
+              -4.753,
+              2.6,
+              -12.573
+            ],
+            "target": [
+              -14.8,
+              2.3,
+              -0.6
+            ],
+            "fov": 40,
+            "ease": "linear"
+          }
+        ]
+      },
+      "shadowFocus": [
+        -16.0,
+        0,
+        -0.5
+      ],
+      "shadowRadius": 14
+    },
+    {
+      "startTime": 7.0,
+      "endTime": 8.8,
+      "location": "school_street",
+      "cameraPreset": "wide_establish",
+      "tickAction": "idle",
+      "tickEmotion": "surprised",
+      "subtitleText": "and said good morning... to him.",
+      "sfx": "friend_greeting",
+      "note": "Two-shot from the road: friend greets the double; real Tick frozen in the background.",
+      "review": 8.3,
+      "camera": {
+        "keys": [
+          {
+            "t": 7.0,
+            "position": [
+              -1.704,
+              3.0,
+              -8.03
+            ],
+            "target": [
+              -12.7,
+              2.3,
+              -0.33
+            ],
+            "fov": 38
+          },
+          {
+            "t": 8.8,
+            "position": [
+              -2.848,
+              3.0,
+              -6.486
+            ],
+            "target": [
+              -12.7,
+              2.35,
+              -0.33
+            ],
+            "fov": 38
+          }
+        ]
+      },
+      "shadowFocus": [
+        -13.0,
+        0,
+        -0.5
+      ],
+      "shadowRadius": 14,
+      "hide": [
+        "girl"
+      ]
+    },
+    {
+      "startTime": 8.8,
+      "endTime": 10.4,
+      "location": "school_street",
+      "cameraPreset": "over_shoulder",
+      "tickAction": "idle",
+      "tickEmotion": "surprised",
+      "subtitleText": "And he waved back.",
+      "sfx": "",
+      "note": "Over the friend's shoulder: the double waves back with a big fake grin. Clean palm, no star.",
+      "review": 9.45,
+      "camera": {
+        "keys": [
+          {
+            "t": 8.8,
+            "position": [
+              -20.972,
+              3.5,
+              -1.804
+            ],
+            "target": [
+              -12.0,
+              2.95,
+              0.6
+            ],
+            "fov": 30
+          },
+          {
+            "t": 10.4,
+            "position": [
+              -19.758,
+              3.45,
+              -1.191
+            ],
+            "target": [
+              -12.0,
+              2.95,
+              0.6
+            ],
+            "fov": 30
+          }
+        ]
+      },
+      "shadowFocus": [
+        -12.8,
+        0,
+        -0.5
+      ],
+      "shadowRadius": 10,
+      "hide": [
+        "tick",
+        "girl"
+      ]
+    },
+    {
+      "startTime": 10.4,
+      "endTime": 12.0,
+      "location": "school_street",
+      "cameraPreset": "wide_establish",
+      "tickAction": "idle",
+      "tickEmotion": "surprised",
+      "subtitleText": "Like he'd been me all along.",
+      "sfx": "",
+      "note": "From the road: the double and the friend cross toward school, real Tick left frozen behind.",
+      "review": 11.4,
+      "camera": {
+        "keys": [
+          {
+            "t": 10.4,
+            "position": [
+              -17.678,
+              2.4,
+              -14.652
+            ],
+            "target": [
+              -13.0,
+              2.2,
+              -1.8
+            ],
+            "fov": 40
+          },
+          {
+            "t": 12.0,
+            "position": [
+              -17.771,
+              2.4,
+              -13.84
+            ],
+            "target": [
+              -13.0,
+              2.2,
+              -2.6
+            ],
+            "fov": 40
+          }
+        ]
+      },
+      "shadowFocus": [
+        -13.0,
+        0,
+        -2.5
+      ],
+      "shadowRadius": 14
+    },
+    {
+      "startTime": 12.0,
+      "endTime": 13.8,
+      "location": "school_street",
+      "cameraPreset": "over_shoulder",
+      "tickAction": "idle",
+      "tickEmotion": "surprised",
+      "subtitleText": "Only the girl in purple noticed.",
+      "sfx": "",
+      "note": "Behind frozen Tick: the girl in purple stands still and stares, then walks straight toward him.",
+      "review": 12.45,
+      "camera": {
+        "keys": [
+          {
+            "t": 12.0,
+            "position": [
+              -19.492,
+              3.55,
+              4.785
+            ],
+            "target": [
+              -8.0,
+              3.1,
+              -1.85
+            ],
+            "fov": 30
+          },
+          {
+            "t": 13.8,
+            "position": [
+              -21.516,
+              3.5,
+              4.38
+            ],
+            "target": [
+              -9.8,
+              3.0,
+              -1.85
+            ],
+            "fov": 30
+          }
+        ]
+      },
+      "shadowFocus": [
+        -12.0,
+        0,
+        -1.5
+      ],
+      "shadowRadius": 14
+    },
+    {
+      "startTime": 13.8,
+      "endTime": 15.8,
+      "location": "school_street",
+      "cameraPreset": "push_in",
+      "tickAction": "idle",
+      "tickEmotion": "surprised",
+      "subtitleText": "She walked up and pulled out her phone.",
+      "sfx": "footsteps_girl",
+      "note": "Side wide: she arrives in front of him, blinks, turns and lifts her phone.",
+      "review": 15.65,
+      "camera": {
+        "keys": [
+          {
+            "t": 13.8,
+            "position": [
+              -17.54,
+              2.9,
+              14.11
+            ],
+            "target": [
+              -14.0,
+              2.4,
+              0.9
+            ],
+            "fov": 40
+          },
+          {
+            "t": 15.8,
+            "position": [
+              -17.472,
+              3.0,
+              11.584
+            ],
+            "target": [
+              -14.0,
+              2.6,
+              0.9
+            ],
+            "fov": 40
+          }
+        ]
+      },
+      "shadowFocus": [
+        -13.5,
+        0,
+        0.5
+      ],
+      "shadowRadius": 11
+    },
+    {
+      "startTime": 15.8,
+      "endTime": 17.8,
+      "location": "school_street",
+      "cameraPreset": "snap_zoom",
+      "tickAction": "idle",
+      "tickEmotion": "surprised",
+      "subtitleText": "A video from yesterday.",
+      "sfx": "phone_tap_glitch",
+      "note": "Past Tick's ear onto the phone: a paused video, she taps play, snap zoom into the screen.",
+      "review": 16.4,
+      "camera": {
+        "keys": [
+          {
+            "t": 15.8,
+            "position": [
+              -16.844,
+              3.32,
+              6.312
+            ],
+            "target": [
+              -14.18,
+              3.12,
+              0.6
+            ],
+            "fov": 30
+          },
+          {
+            "t": 16.9,
+            "position": [
+              -16.803,
+              3.3,
+              6.226
+            ],
+            "target": [
+              -14.18,
+              3.12,
+              0.6
+            ],
+            "fov": 19.5
+          },
+          {
+            "t": 17.8,
+            "position": [
+              -16.759,
+              3.28,
+              6.131
+            ],
+            "target": [
+              -14.18,
+              3.12,
+              0.6
+            ],
+            "fov": 7.5,
+            "ease": "in"
+          }
+        ]
+      },
+      "feed": {
+        "target": "phone",
+        "time": 17.8
+      },
+      "effects": [
+        {
+          "id": "tap",
+          "type": "sparkle",
+          "target": "phone",
+          "time": 16.85,
+          "duration": 0.3,
+          "size": 0.5
+        }
+      ],
+      "shadowFocus": [
+        -14.0,
+        0,
+        0.8
+      ],
+      "shadowRadius": 8
+    },
+    {
+      "startTime": 17.8,
+      "endTime": 19.4,
+      "location": "school_street",
+      "cameraPreset": "wide_establish",
+      "tickAction": "idle",
+      "tickEmotion": "surprised",
+      "subtitleText": "Same bench. Same morning.",
+      "sfx": "rec_beep",
+      "note": "The recording (yesterday, world frozen): same bench, two Ticks.",
+      "review": 18.6,
+      "camera": {
+        "keys": [
+          {
+            "t": 17.8,
+            "position": [
+              -20.46,
+              4.3,
+              13.175
+            ],
+            "target": [
+              -13.2,
+              2.0,
+              0.6
+            ],
+            "fov": 44
+          },
+          {
+            "t": 19.4,
+            "position": [
+              -20.195,
+              4.2,
+              11.795
+            ],
+            "target": [
+              -13.2,
+              2.0,
+              0.6
+            ],
+            "fov": 44
+          }
+        ],
+        "shake": 0.06,
+        "shakeFreq": 2.2
+      },
+      "look": "recording",
+      "recording": {
+        "caption": "YESTERDAY 7:59 AM",
+        "clockStart": 2.0,
+        "from": 17.8
+      },
+      "shadowFocus": [
+        -13.2,
+        0,
+        0.0
+      ],
+      "shadowRadius": 12
+    },
+    {
+      "startTime": 19.4,
+      "endTime": 21.0,
+      "location": "school_street",
+      "cameraPreset": "push_in",
+      "tickAction": "idle",
+      "tickEmotion": "surprised",
+      "subtitleText": "Two of me.",
+      "sfx": "",
+      "note": "Recording, closer: the play-hoodie Tick smirks and glances at the camera.",
+      "review": 20.5,
+      "camera": {
+        "keys": [
+          {
+            "t": 19.4,
+            "position": [
+              -19.669,
+              4.0,
+              11.272
+            ],
+            "target": [
+              -13.0,
+              2.15,
+              0.6
+            ],
+            "fov": 36
+          },
+          {
+            "t": 21.0,
+            "position": [
+              -18.919,
+              3.9,
+              9.672
+            ],
+            "target": [
+              -12.8,
+              2.15,
+              0.6
+            ],
+            "fov": 36
+          }
+        ],
+        "shake": 0.05,
+        "shakeFreq": 2.0
+      },
+      "look": "recording",
+      "recording": {
+        "caption": "YESTERDAY 7:59 AM",
+        "clockStart": 3.599999999999998,
+        "from": 19.4
+      },
+      "shadowFocus": [
+        -13.2,
+        0,
+        0.0
+      ],
+      "shadowRadius": 10
+    },
+    {
+      "startTime": 21.0,
+      "endTime": 22.6,
+      "location": "school_street",
+      "cameraPreset": "snap_zoom",
+      "tickAction": "idle",
+      "tickEmotion": "surprised",
+      "subtitleText": "And the one who pressed play",
+      "sfx": "play_press_time_resume",
+      "note": "Recording: he presses play, the pulse, yesterday's world starts moving and the other Tick freezes.",
+      "review": 21.75,
+      "camera": {
+        "keys": [
+          {
+            "t": 21.0,
+            "position": [
+              -16.237,
+              3.0,
+              7.937
+            ],
+            "target": [
+              -11.1,
+              2.2,
+              0.6
+            ],
+            "fov": 30
+          },
+          {
+            "t": 22.6,
+            "position": [
+              -14.906,
+              2.95,
+              6.035
+            ],
+            "target": [
+              -11.1,
+              2.2,
+              0.6
+            ],
+            "fov": 30
+          }
+        ],
+        "shake": 0.04,
+        "shakeFreq": 2.4
+      },
+      "look": "recording",
+      "recording": {
+        "caption": "YESTERDAY 7:59 AM",
+        "clockStart": 5.199999999999999,
+        "from": 21.0
+      },
+      "shadowFocus": [
+        -12.5,
+        0,
+        0.0
+      ],
+      "shadowRadius": 10
+    },
+    {
+      "startTime": 22.6,
+      "endTime": 24.4,
+      "location": "school_street",
+      "cameraPreset": "close_up",
+      "tickAction": "idle",
+      "tickEmotion": "surprised",
+      "subtitleText": "had a tiny blue star on his palm.",
+      "sfx": "zoom_tick",
+      "note": "Recording, digital zoom: he waves at the camera, the blue star on his palm.",
+      "review": 24.1,
+      "camera": {
+        "keys": [
+          {
+            "t": 22.6,
+            "position": [
+              -12.577,
+              2.9,
+              9.139
+            ],
+            "target": [
+              -11.06,
+              2.45,
+              2.0
+            ],
+            "fov": 30
+          },
+          {
+            "t": 23.4,
+            "position": [
+              -11.809,
+              2.85,
+              6.627
+            ],
+            "target": [
+              -11.06,
+              2.58,
+              2.38
+            ],
+            "fov": 30
+          },
+          {
+            "t": 24.4,
+            "position": [
+              -11.677,
+              2.8,
+              5.878
+            ],
+            "target": [
+              -11.06,
+              2.58,
+              2.38
+            ],
+            "fov": 12,
+            "ease": "inOut"
+          }
+        ],
+        "shake": 0.025,
+        "shakeFreq": 2.6
+      },
+      "look": "recording",
+      "recording": {
+        "caption": "YESTERDAY 7:59 AM",
+        "clockStart": 6.800000000000001,
+        "from": 22.6
+      },
+      "shadowFocus": [
+        -11.5,
+        0,
+        1.0
+      ],
+      "shadowRadius": 8
+    },
+    {
+      "startTime": 24.4,
+      "endTime": 26.0,
+      "location": "school_street",
+      "cameraPreset": "close_up",
+      "tickAction": "idle",
+      "tickEmotion": "surprised",
+      "subtitleText": "I didn't have to look down.",
+      "sfx": "",
+      "note": "Back to today, close-up: his eyes slide down to his own frozen hand.",
+      "review": 25.4,
+      "camera": {
+        "keys": [
+          {
+            "t": 24.4,
+            "position": [
+              -9.155,
+              3.05,
+              5.504
+            ],
+            "target": [
+              -15.0,
+              2.9,
+              0.6
+            ],
+            "fov": 30
+          },
+          {
+            "t": 26.0,
+            "position": [
+              -9.701,
+              3.0,
+              4.593
+            ],
+            "target": [
+              -15.0,
+              2.9,
+              0.6
+            ],
+            "fov": 30
+          }
+        ]
+      },
+      "shadowFocus": [
+        -14.5,
+        0,
+        0.6
+      ],
+      "shadowRadius": 8,
+      "hide": [
+        "girl",
+        "phone"
+      ]
+    },
+    {
+      "startTime": 26.0,
+      "endTime": 28.4,
+      "location": "school_street",
+      "cameraPreset": "close_up",
+      "tickAction": "idle",
+      "tickEmotion": "surprised",
+      "subtitleText": "My frozen hand was right in front of my face.",
+      "sfx": "sting_low",
+      "note": "Extreme close-up on his palm: the same blue star, his frozen face behind it.",
+      "review": 27.6,
+      "camera": {
+        "keys": [
+          {
+            "t": 26.0,
+            "position": [
+              -9.262,
+              2.85,
+              -0.213
+            ],
+            "target": [
+              -14.55,
+              2.8,
+              0.25
+            ],
+            "fov": 30
+          },
+          {
+            "t": 28.4,
+            "position": [
+              -10.975,
+              2.75,
+              -0.343
+            ],
+            "target": [
+              -14.33,
+              2.67,
+              -0.05
+            ],
+            "fov": 18
+          }
+        ]
+      },
+      "shadowFocus": [
+        -14.5,
+        0,
+        0.2
+      ],
+      "shadowRadius": 8,
+      "hide": [
+        "girl",
+        "phone"
+      ]
+    },
+    {
+      "startTime": 28.4,
+      "endTime": 30.0,
+      "location": "school_street",
+      "cameraPreset": "snap_zoom",
+      "tickAction": "idle",
+      "tickEmotion": "surprised",
+      "subtitleText": "Yesterday...",
+      "sfx": "",
+      "note": "Telephoto across the street: the double stops, turns back, smirks, his play symbol lights up.",
+      "review": 29.4,
+      "camera": {
+        "keys": [
+          {
+            "t": 28.4,
+            "position": [
+              -15.0,
+              3.0,
+              -1.6
+            ],
+            "target": [
+              -12.4,
+              2.9,
+              -17.6
+            ],
+            "fov": 18.5
+          },
+          {
+            "t": 30.0,
+            "position": [
+              -15.0,
+              3.0,
+              -1.6
+            ],
+            "target": [
+              -12.4,
+              3.0,
+              -17.6
+            ],
+            "fov": 15
+          }
+        ]
+      },
+      "shadowFocus": [
+        -12.4,
+        0,
+        -16.5
+      ],
+      "shadowRadius": 10
+    },
+    {
+      "startTime": 30.0,
+      "endTime": 32.0,
+      "location": "school_street",
+      "cameraPreset": "close_up",
+      "tickAction": "idle",
+      "tickEmotion": "surprised",
+      "subtitleText": "I was the one who pressed play.",
+      "sfx": "hard_cut",
+      "note": "Extreme close-up on his eyes, pupils shrink. Hard cut.",
+      "review": 31.2,
+      "camera": {
+        "keys": [
+          {
+            "t": 30.0,
+            "position": [
+              -8.9,
+              3.0,
+              1.457
+            ],
+            "target": [
+              -15.0,
+              2.94,
+              0.6
+            ],
+            "fov": 26
+          },
+          {
+            "t": 32.0,
+            "position": [
+              -11.159,
+              2.98,
+              0.869
+            ],
+            "target": [
+              -15.0,
+              2.94,
+              0.6
+            ],
+            "fov": 26,
+            "ease": "in"
+          }
+        ]
+      },
+      "shadowFocus": [
+        -14.8,
+        0,
+        0.6
+      ],
+      "shadowRadius": 8,
+      "hide": [
+        "girl",
+        "phone"
+      ]
+    }
+  ]
+}

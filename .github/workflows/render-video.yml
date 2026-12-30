@@ -1,0 +1,97 @@
+name: Render Tick Video
+
+# Test workflow for the full video pipeline: renders an episode to MP4 with
+# one Chromium session, verifies it with ffprobe and uploads the result.
+
+on:
+  # PRs that touch the render pipeline get a 10 s preview render.
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'assets/characters/**'
+      - 'episodes/**'
+      - 'package.json'
+      - '.github/workflows/render-video.yml'
+  workflow_dispatch:
+    inputs:
+      episode:
+        description: Episode folder under episodes/
+        default: ep_01
+      mode:
+        description: Render mode
+        type: choice
+        options: [preview, review, final]
+        default: preview
+      duration:
+        description: Seconds to render (empty = whole storyboard)
+        default: '10'
+
+jobs:
+  render-video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # Pull requests render both episodes; manual runs render the chosen one.
+        include: ${{ fromJSON(github.event_name == 'workflow_dispatch' && format('[{{"episode":"{0}","mode":"{1}","duration":"{2}","inspect":""}}]', inputs.episode, inputs.mode, inputs.duration) || '[{"episode":"ep_01","mode":"preview","duration":"10","inspect":""},{"episode":"ep_02","mode":"review","duration":"","inspect":"40-63 200-223"}]') }}
+    env:
+      EPISODE: ${{ matrix.episode }}
+      MODE: ${{ matrix.mode }}
+      DURATION: ${{ matrix.duration }}
+      INSPECT: ${{ matrix.inspect }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Validate project
+        run: npm run validate
+
+      - name: Render episode video
+        run: |
+          args=(--episode "$EPISODE" --mode "$MODE")
+          if [ -n "$DURATION" ]; then args+=(--duration "$DURATION"); fi
+          npm run render:episode -- "${args[@]}" 2>&1 | tee "render-$MODE.log"
+          test "${PIPESTATUS[0]}" -eq 0
+
+      - name: Probe video
+        run: |
+          f="output/$EPISODE/${EPISODE}_$MODE.mp4"
+          ffprobe -v error -count_frames -select_streams v:0 \
+            -show_entries stream=codec_name,width,height,r_frame_rate,nb_read_frames,pix_fmt:format=duration,size \
+            -of default=noprint_wrappers=1 "$f" | tee "probe-$MODE.txt"
+          # Decode the whole file; any decoder error fails the job.
+          ffmpeg -v error -xerror -i "$f" -f null - 2>&1 | tee "decode-$MODE.txt"
+          test ! -s "decode-$MODE.txt"
+          # Motion check sheet: every 6th frame.
+          ffmpeg -v error -i "$f" -vf "select='not(mod(n\,6))',scale=180:320,tile=8x5" \
+            -frames:v 1 -update 1 "output/$EPISODE/${EPISODE}_${MODE}_motion.png"
+          # Every frame of chosen ranges (key moments), 8 per row.
+          for r in $INSPECT; do
+            a=${r%-*}; b=${r#*-}
+            ffmpeg -v error -i "$f" -vf "select='between(n\,$a\,$b)',scale=180:320,tile=8x3" \
+              -frames:v 1 -update 1 "output/$EPISODE/${EPISODE}_${MODE}_frames$r.png"
+          done
+          mv "render-$MODE.log" "probe-$MODE.txt" "output/$EPISODE/"
+
+      - name: Upload video
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tick-${{ matrix.episode }}-${{ matrix.mode }}-video
+          path: output/${{ matrix.episode }}/
+          if-no-files-found: error
