@@ -51,7 +51,7 @@ export function createScreenPulse(camera, { duration = 0.6, color = '#5FF2FF' } 
         float ring = exp(-pow((r - radius) / mix(0.05, 0.16, u), 2.0)) * (1.0 - u);
         float flash = 0.06 * exp(-uAge * 9.0);
         float edge = 0.035 * smoothstep(0.6, 1.4, r) * (1.0 - u);
-        gl_FragColor = vec4(uColor * (ring * 0.45 + flash + edge), 1.0);
+        gl_FragColor = vec4(uColor * (ring * 0.32 + flash + edge), 1.0);
       }
     `,
   });
