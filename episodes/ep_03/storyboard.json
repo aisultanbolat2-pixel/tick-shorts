@@ -9,6 +9,73 @@
   "narration": {
     "voice": "episodes/ep_03/voice.mp3",
     "script": "episodes/ep_03/script.md",
+    "anchors": [
+      {
+        "line": 0,
+        "word": "play",
+        "t": 0.33
+      },
+      {
+        "line": 0,
+        "word": "Everyone",
+        "t": 3.45
+      },
+      {
+        "line": 1,
+        "word": "good",
+        "t": 7.35
+      },
+      {
+        "line": 1,
+        "word": "him",
+        "t": 8.6
+      },
+      {
+        "line": 1,
+        "word": "waved",
+        "t": 9.2
+      },
+      {
+        "line": 1,
+        "word": "Like",
+        "t": 10.45
+      },
+      {
+        "line": 2,
+        "word": "She",
+        "t": 14.1
+      },
+      {
+        "line": 2,
+        "word": "video",
+        "t": 16.6
+      },
+      {
+        "line": 3,
+        "word": "Two",
+        "t": 19.6
+      },
+      {
+        "line": 3,
+        "word": "pressed",
+        "t": 21.45
+      },
+      {
+        "line": 3,
+        "word": "star",
+        "t": 23.2
+      },
+      {
+        "line": 4,
+        "word": "frozen",
+        "t": 26.3
+      },
+      {
+        "line": 5,
+        "word": "I",
+        "t": 30.0
+      }
+    ],
     "lines": [
       {
         "start": 0.1,
