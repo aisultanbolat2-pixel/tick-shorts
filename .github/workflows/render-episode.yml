@@ -198,6 +198,7 @@ jobs:
             -map "[v]" -map "[a]" -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p -r 30 \
             -c:a aac -b:a 192k -ar 48000 -shortest -movflags +faststart "$final"
           ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate,sample_rate:format=duration -of default=noprint_wrappers=1 "$final" | tee "$out/probe-final.txt"
+          tools/sheets.sh "$final" "${final%.mp4}"
       - uses: actions/upload-artifact@v4
         with:
           name: tick-${{ env.EPISODE }}-${{ env.MODE }}

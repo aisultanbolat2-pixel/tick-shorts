@@ -535,6 +535,12 @@ export function createEpisodeStage(episode, { tick, rigs: extraRigs = {}, width,
       e.frozenGrade = world.grade;
       updateEntity(e, t, world.worldTime, tickHand);
     }
+    // Per-shot cheat: characters listed in shot.hide are kept out of frame.
+    for (const id of shot.hide ?? []) {
+      if (castById[id]) { castById[id].object.visible = false; if (castById[id].shadow) castById[id].shadow.visible = false; }
+      const a = actorById[id];
+      if (a && actorStates[id]) { a.rig.group.visible = false; rigShadows[a.rigName].visible = false; }
+    }
     // NPCs whose hand must sit next to another cast member (e.g. a frozen
     // player releasing a ball): shift the whole figure to meet it.
     for (const e of loc.cast) {
