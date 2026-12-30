@@ -15,9 +15,10 @@
  * installed; see README.md. Use `npm run validate` for the offline check.
  */
 
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { dirname, join } from 'node:path';
-import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { fileURLToPath } from 'node:url';
+import { dirname, extname, join, normalize, sep } from 'node:path';
+import { mkdirSync, writeFileSync, existsSync, readFile } from 'node:fs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -25,6 +26,60 @@ const projectRoot = join(__dirname, '..', '..');
 
 const RENDER_WIDTH = 1080;
 const RENDER_HEIGHT = 1920;
+
+// MIME types the scene needs: the HTML page, its ES modules (including the
+// Three.js import-map targets) and the storyboard/texture it fetches. Chromium
+// refuses to execute modules served without a JavaScript Content-Type, which is
+// why serving over http:// (not file://) with correct headers matters.
+const MIME_TYPES = {
+  '.html': 'text/html',
+  '.js': 'application/javascript',
+  '.mjs': 'application/javascript',
+  '.json': 'application/json',
+  '.png': 'image/png',
+};
+
+/**
+ * Start an in-process static file server rooted at the repository root.
+ *
+ * Binds to 127.0.0.1 on a random free port (listen on 0) so parallel renders
+ * never collide. Resolves request paths safely against projectRoot and rejects
+ * anything that would escape it. Resolves with { server, port }.
+ */
+function startStaticServer() {
+  return new Promise((resolve, reject) => {
+    const server = createServer((req, res) => {
+      // Strip the query string (the page URL carries ?episode=...&frame=...).
+      const pathname = decodeURIComponent((req.url || '/').split('?')[0]);
+
+      // Resolve safely against projectRoot and guard against path traversal.
+      const relative = normalize(pathname).replace(/^(\.\.(\/|\\|$))+/, '');
+      const filePath = join(projectRoot, relative);
+      if (filePath !== projectRoot && !filePath.startsWith(projectRoot + sep)) {
+        res.writeHead(403);
+        res.end('Forbidden');
+        return;
+      }
+
+      readFile(filePath, (err, data) => {
+        if (err) {
+          res.writeHead(404);
+          res.end('Not found');
+          return;
+        }
+        const type = MIME_TYPES[extname(filePath).toLowerCase()] || 'application/octet-stream';
+        res.writeHead(200, { 'Content-Type': type });
+        res.end(data);
+      });
+    });
+
+    server.on('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address();
+      resolve({ server, port });
+    });
+  });
+}
 
 function parseArgs(argv) {
   const args = { episode: 'ep_01', frame: 0 };
@@ -77,12 +132,22 @@ async function main() {
     process.exit(1);
     return;
   }
-  const sceneUrl = `${pathToFileURL(scenePath).href}?episode=${encodeURIComponent(
+
+  // Serve the repo over http:// so Chromium will load scene.html's ES modules.
+  // Opening the page via file:// makes the browser block the module imports
+  // with a CORS error in headless CI, so the render has to go through HTTP.
+  const { server, port } = await startStaticServer();
+  const sceneUrl = `http://127.0.0.1:${port}/src/render/scene.html?episode=${encodeURIComponent(
     episode,
   )}&frame=${frame}`;
 
   const browser = await chromium.launch({
-    args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'],
+    args: [
+      '--use-gl=angle',
+      '--use-angle=swiftshader',
+      '--enable-webgl',
+      '--ignore-gpu-blocklist',
+    ],
   });
   try {
     const page = await browser.newPage({
@@ -114,6 +179,8 @@ async function main() {
     console.log(`Wrote ${outPath} (${buffer.length} bytes)`);
   } finally {
     await browser.close();
+    // Always release the port so the process can exit cleanly, even on error.
+    await new Promise((resolve) => server.close(resolve));
   }
 }
 
