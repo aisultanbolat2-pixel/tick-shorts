@@ -113,6 +113,33 @@ episode / mode / duration inputs. It renders, probes and fully decodes the MP4,
 then uploads it with a strip of one still per shot.
 **Render Tick Frame** renders frame 0 with both Tick models.
 
+## Version-2 episodes and the asset library
+
+`episodes/ep_02/storyboard.json` uses the version-2 format: an object with
+`version: 2`, `duration`, `lighting`, `events` (for example a `timeFreeze`),
+`locations.<name>.cast` (props and NPCs with positions, motion and attachments)
+and `shots`. Shots keep every legacy field and the 1.5-2.5 s rule, and add a
+keyframed `camera` (absolute times, optional `relativeTo: "tick"` or `orbit`),
+`tick` keys (action, moveAmount, expression, lookX/lookY, glow, arm pose,
+blinks), `effects` and a `review` time for stills. Legacy array storyboards
+such as ep_01 still render through `buildScene.js`.
+
+- `src/scene/episodeStage.js` interprets the data. The world clock stops at a
+  time freeze, while Tick stays on real time.
+- `src/library/`: `assets.js` (cached GLB loading), `materials.js` (palette,
+  material cache, canvas textures), `lighting.js` (presets), `props.js`,
+  `npcs.js`, `effects.js`.
+- `src/locations/`: compact sets: `school_street`, `ice_cream_stand`,
+  `school_clock`, `basketball_court`.
+
+Review stills (one per shot at its `review` time, plus a contact sheet):
+
+```bash
+npm run render:stills -- --episode ep_02 --mode review   # 540x960
+```
+
+The **Render Review Stills** workflow runs this on pull requests and on demand.
+
 ## Offline validation (no third-party deps)
 
 When the npm registry / Chromium are unavailable, this runs with only the

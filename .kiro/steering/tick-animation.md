@@ -190,6 +190,18 @@ Every scene MUST contain exactly these fields:
 | `subtitleText` | string | The line spoken in this scene, **written in English (`en`)**. Rendered word by word in sync with the audio. |
 | `sfx`          | string | Sound effect cue for the scene. Use `""` (empty string) for none.                         |
 
+### Version-2 episodes
+
+An episode may instead be an object with `"version": 2` (see
+`episodes/ep_02/storyboard.json` and `validateEpisode` in
+`src/storyboard/schema.js`). Its `shots` array keeps every field and rule above
+and may add `camera`, `tick`, `effects`, `review`, `shadowFocus`,
+`shadowRadius` and `note`. The episode also declares `duration`, `lighting`,
+`events` and `locations` with their cast. The GLB Tick
+(`assets/characters/tick.glb`) is the approved hero. Only animation, facial
+acting and lighting may change, never his model. `cameraPreset` additionally
+allows `orbit`, `push_in` and `tracking`.
+
 ### Allowed enum values (exact)
 
 - **`cameraPreset`**: `snap_zoom`, `wide_establish`, `over_shoulder`, `dutch_angle`, `close_up`
