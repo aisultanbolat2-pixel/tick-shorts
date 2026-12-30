@@ -317,7 +317,7 @@ export function buildScene(THREE, sceneData = {}, addons = {}) {
   scene.add(buildTree(THREE, kit, 4.0, 11.0, 1.0));
 
   // ---- Tick ----
-  const tick = createTick(THREE, { RoundedBoxGeometry });
+  const tick = addons.tick ?? createTick(THREE, { RoundedBoxGeometry });
   scene.add(tick.group);
 
   if (sceneData.tickEmotion) {

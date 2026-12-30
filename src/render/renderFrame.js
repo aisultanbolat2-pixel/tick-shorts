@@ -37,6 +37,7 @@ const MIME_TYPES = {
   '.mjs': 'application/javascript',
   '.json': 'application/json',
   '.png': 'image/png',
+  '.glb': 'model/gltf-binary',
 };
 
 /**
@@ -124,7 +125,8 @@ async function main() {
 
   const outDir = join(projectRoot, 'output', episode);
   mkdirSync(outDir, { recursive: true });
-  const outPath = join(outDir, frameFileName(frame));
+  const glb = process.argv.includes('--glb');
+  const outPath = join(outDir, (glb ? 'glb_' : '') + frameFileName(frame));
 
   const scenePath = join(__dirname, 'scene.html');
   if (!existsSync(scenePath)) {
@@ -139,9 +141,10 @@ async function main() {
   const { server, port } = await startStaticServer();
   const sceneUrl = `http://127.0.0.1:${port}/src/render/scene.html?episode=${encodeURIComponent(
     episode,
-  )}&frame=${frame}`;
+  )}&frame=${frame}${glb ? '&hero=glb' : ''}`;
 
   const browser = await chromium.launch({
+    ...(process.env.TICK_CHROMIUM ? {executablePath: process.env.TICK_CHROMIUM} : {}),
     args: [
       '--use-gl=angle',
       '--use-angle=swiftshader',
