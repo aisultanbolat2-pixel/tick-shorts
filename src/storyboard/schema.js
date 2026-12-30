@@ -209,7 +209,7 @@ export const TICK_EXPRESSION_NAMES = Object.freeze([...TICK_EMOTIONS, 'curious',
 /** NPC poses in src/library/npcs.js (keep in sync). */
 export const NPC_POSE_NAMES = Object.freeze(['idle', 'walk', 'run', 'reach', 'jump_shot', 'jump_pass', 'wave', 'surprised', 'talk', 'walk_wave', 'phone_show', 'phone_look', 'point']);
 
-export const V2_SHOT_FIELDS = Object.freeze(['camera', 'tick', 'effects', 'review', 'shadowFocus', 'shadowRadius', 'note', 'feed', 'look', 'recording']);
+export const V2_SHOT_FIELDS = Object.freeze(['camera', 'tick', 'effects', 'review', 'shadowFocus', 'shadowRadius', 'note', 'feed', 'look', 'recording', 'clearOccluders']);
 const V2_EVENT_TYPES = Object.freeze(['timeFreeze', 'timeResume']);
 const SHOT_LOOKS = Object.freeze(['recording']);
 

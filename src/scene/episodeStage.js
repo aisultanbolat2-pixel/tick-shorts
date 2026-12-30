@@ -147,6 +147,21 @@ export function createEpisodeStage(episode, { tick, rigs: extraRigs = {}, width,
     }
     locations[name] = { ...loc, cast };
   }
+  // Set props that can be "cheated" out of a shot when they block the view
+  // (episode.clearOccluders): small static props, not ground, roads or buildings.
+  const castObjects = new Set(Object.values(castById).map((e) => e.object));
+  for (const loc of Object.values(locations)) {
+    loc.props = [];
+    loc.group.updateMatrixWorld(true);
+    for (const child of loc.group.children) {
+      if (castObjects.has(child) || child.name === 'contactShadow') continue;
+      const box = new THREE.Box3().setFromObject(child);
+      if (box.isEmpty()) continue;
+      const sphere = box.getBoundingSphere(new THREE.Sphere());
+      if (sphere.radius > 7) continue;
+      loc.props.push({ object: child, sphere });
+    }
+  }
   // Props held by an NPC ride on its arm pivot (the hand centre is (0,-1.72,0)).
   for (const e of Object.values(castById)) {
     const h = e.def.holdBy;
@@ -555,6 +570,21 @@ export function createEpisodeStage(episode, { tick, rigs: extraRigs = {}, width,
     if (pose.roll) camera.rotateZ(pose.roll * DEG);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld(true);
+
+    // Hide set props standing between the camera and what it looks at.
+    if (episode.clearOccluders && shot.clearOccluders !== false) {
+      const from = camera.position;
+      const to = tmp.set(pose.target[0] + anchor[0], pose.target[1] + anchor[1], pose.target[2] + anchor[2]);
+      const seg = to.clone().sub(from);
+      const len = seg.length();
+      seg.normalize();
+      for (const p of loc.props) {
+        const rel = p.sphere.center.clone().sub(from);
+        const along = rel.dot(seg);
+        const dist = rel.addScaledVector(seg, -along).length();
+        p.object.visible = !(along > 0 && along < len - 0.5 && dist < p.sphere.radius * 0.8 + 0.3);
+      }
+    }
 
     // Shadows follow the shot.
     const firstActor = Object.values(actorStates)[0];

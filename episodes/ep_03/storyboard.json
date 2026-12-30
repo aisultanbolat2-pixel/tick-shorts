@@ -6,6 +6,7 @@
   "duration": 32.0,
   "lighting": "sunny_morning",
   "startFrozen": true,
+  "clearOccluders": true,
   "narration": {
     "voice": "episodes/ep_03/voice.mp3",
     "script": "episodes/ep_03/script.md",
@@ -1415,9 +1416,9 @@
           {
             "t": 0.0,
             "position": [
-              -23.771,
-              3.6,
-              2.852
+              -22.501,
+              3.4,
+              5.247
             ],
             "target": [
               -11.0,
@@ -1429,9 +1430,9 @@
           {
             "t": 1.8,
             "position": [
-              -21.273,
-              3.55,
-              2.411
+              -20.537,
+              3.35,
+              4.071
             ],
             "target": [
               -11.0,
