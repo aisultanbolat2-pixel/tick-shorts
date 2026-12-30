@@ -22,15 +22,15 @@ function ts(t) {
 
 export const SUBTITLE_STYLE = Object.freeze({
   font: 'Luckiest Guy',
-  size: 92,
+  size: 118,
   color: '#FFFFFF',
   highlight: '#FFD23F',
   outline: '#111111',
-  outlineWidth: 7,
+  outlineWidth: 8,
   shadow: 3,
   marginV: 600, // from the bottom of a 1920-high frame: lower-middle, clear of faces and UI
   maxWords: 3,
-  maxChars: 16,
+  maxChars: 14,
   uppercase: true,
 });
 
