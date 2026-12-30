@@ -27,8 +27,8 @@ jobs:
       - name: Render test frame
         run: npm run render:frame -- --episode ep_01 --frame 0
 
-      - name: Compare the GLB with the original on the same street
-        run: npm run render:frame -- --episode ep_01 --frame 0 --glb
+      - name: Render the procedural backup Tick on the same street
+        run: npm run render:frame -- --episode ep_01 --frame 0 --procedural
 
       - name: Upload rendered frame
         uses: actions/upload-artifact@v4

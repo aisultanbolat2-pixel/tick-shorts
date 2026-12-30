@@ -3,9 +3,10 @@
  *
  * Builds a small "In This Town" street set (asphalt with markings, sidewalk,
  * blocky houses, street lamp, blocky trees) under a gradient sky with sun,
- * hemisphere light, soft shadows and light atmospheric fog. Tick is added via
- * the canonical createTick() factory and the PerspectiveCamera is configured
- * for the chosen cameraPreset at the fixed vertical 9:16 aspect (1080/1920).
+ * hemisphere light, soft shadows and light atmospheric fog. Tick is the GLB
+ * model passed in as addons.tick (procedural createTick() is the fallback),
+ * and poseShot() animates the camera move for the shot's cameraPreset at the
+ * fixed vertical 9:16 aspect.
  *
  * `three` and RoundedBoxGeometry are injected so this module has no static
  * three dependency; the render page provides them. Call configureRenderer()
@@ -33,6 +34,9 @@ const MOVEMENT_ACTIONS = new Set(['walk', 'run', 'sneak']);
  * Every preset sits a little to the side so Tick's 3D volume always reads.
  * wide_establish is the default 3/4 starting angle: off to the side and
  * slightly below head height, looking a touch upward along the street.
+ *
+ * These are the opening poses of each shot (shot time 0). CAMERA_MOVES below
+ * animates the camera away from them over the shot.
  */
 const CAMERA_PRESETS = {
   wide_establish: { position: [5.4, 1.5, 6.9], target: [-0.3, 2.1, 0], fov: 44 },
@@ -42,18 +46,126 @@ const CAMERA_PRESETS = {
   close_up: { position: [1.1, 3.0, 2.8], target: [0, 3.0, 0], fov: 32 },
 };
 
-function applyPreset(THREE, camera, presetName) {
-  const preset = CAMERA_PRESETS[presetName] ?? CAMERA_PRESETS.wide_establish;
-  camera.fov = preset.fov;
-  camera.position.set(...preset.position);
+const easeInOut = (u) => u * u * (3 - 2 * u);
+const easeOutCubic = (u) => 1 - (1 - u) ** 3;
+
+/**
+ * In-shot camera moves. Each move is a list of keyframes over the shot's
+ * normalized time u in [0, 1]; the first keyframe is the preset itself.
+ * `ease` shapes the segment that ends at that keyframe. `shake` is a small
+ * deterministic handheld sway (world units) layered on top.
+ */
+const CAMERA_MOVES = {
+  // Slow dolly in with a slight arc around Tick.
+  wide_establish: {
+    shake: 0.015,
+    keys: [
+      { u: 0, ...CAMERA_PRESETS.wide_establish },
+      { u: 1, position: [4.3, 1.75, 5.9], target: [-0.2, 2.2, 0], fov: 42, ease: easeInOut },
+    ],
+  },
+  // Fast punch-in on the reaction, then a slow creep.
+  snap_zoom: {
+    shake: 0.02,
+    keys: [
+      { u: 0, ...CAMERA_PRESETS.snap_zoom },
+      { u: 0.18, position: [1.35, 2.75, 3.6], target: [0, 2.85, 0], fov: 27, ease: easeOutCubic },
+      { u: 1, position: [1.25, 2.8, 3.35], target: [0, 2.9, 0], fov: 25, ease: easeInOut },
+    ],
+  },
+  // Slow lateral track behind Tick's shoulder.
+  over_shoulder: {
+    shake: 0.012,
+    keys: [
+      { u: 0, ...CAMERA_PRESETS.over_shoulder },
+      { u: 1, position: [-0.9, 3.45, -3.0], target: [1.5, 2.0, 4.0], fov: 48, ease: easeInOut },
+    ],
+  },
+  // Tilted, energetic push with the roll easing back a little.
+  dutch_angle: {
+    shake: 0.04,
+    keys: [
+      { u: 0, ...CAMERA_PRESETS.dutch_angle },
+      { u: 1, position: [-2.7, 1.3, 4.9], target: [0, 2.3, 0], fov: 44, roll: 0.14, ease: easeInOut },
+    ],
+  },
+  // Gentle push-in on the face.
+  close_up: {
+    shake: 0.008,
+    keys: [
+      { u: 0, ...CAMERA_PRESETS.close_up },
+      { u: 1, position: [0.85, 3.0, 2.35], target: [0, 3.0, 0], fov: 30, ease: easeInOut },
+    ],
+  },
+};
+
+const lerp = (a, b, u) => a + (b - a) * u;
+const lerp3 = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
+
+/** Interpolated camera pose for a preset at normalized shot time u. */
+function cameraPoseAt(presetName, u) {
+  const move = CAMERA_MOVES[presetName] ?? CAMERA_MOVES.wide_establish;
+  const keys = move.keys;
+  const t = Math.min(1, Math.max(0, u));
+  let i = 1;
+  while (i < keys.length - 1 && t > keys[i].u) i += 1;
+  const a = keys[i - 1];
+  const b = keys[i];
+  const span = b.u - a.u;
+  const k = (b.ease ?? easeInOut)(span > 0 ? Math.min(1, Math.max(0, (t - a.u) / span)) : 1);
+  return {
+    position: lerp3(a.position, b.position, k),
+    target: lerp3(a.target, b.target, k),
+    fov: lerp(a.fov, b.fov, k),
+    roll: lerp(a.roll ?? 0, b.roll ?? 0, k),
+    shake: move.shake,
+  };
+}
+
+/**
+ * Point the camera for a shot. `u` is normalized shot time, `time` absolute
+ * episode time (drives the handheld sway so it never restarts on a cut).
+ */
+function applyCamera(THREE, camera, presetName, u = 0, time = 0) {
+  const pose = cameraPoseAt(presetName, u);
+  const s = pose.shake * (time > 0 ? 1 : 0);
+  const sway = [
+    s * (Math.sin(time * 1.7) + 0.5 * Math.sin(time * 4.3 + 1.1)),
+    s * 0.7 * (Math.sin(time * 2.3 + 0.4) + 0.4 * Math.sin(time * 5.9)),
+    0,
+  ];
+  camera.fov = pose.fov;
+  camera.position.set(pose.position[0] + sway[0], pose.position[1] + sway[1], pose.position[2]);
   camera.up.set(0, 1, 0);
-  camera.lookAt(new THREE.Vector3(...preset.target));
-  if (preset.roll) {
-    // Dutch angle: roll the camera about its view axis.
-    camera.rotateZ(preset.roll);
-  }
+  camera.lookAt(new THREE.Vector3(...pose.target));
+  if (pose.roll) camera.rotateZ(pose.roll);
   camera.updateProjectionMatrix();
-  return preset;
+  return pose;
+}
+
+/**
+ * Where Tick looks (-1..1, fed to the GLB rig as lookX) for an action at shot
+ * time `local`. Drives eyes and head turn.
+ */
+function gazeFor(action, local) {
+  switch (action) {
+    case 'idle':
+      // Unhurried glance one way, then the other.
+      return 0.45 * Math.sin(local * 1.6 - 0.6);
+    case 'shocked':
+      // Snaps toward the thing he just noticed.
+      return 0.65 * easeOutCubic(Math.min(1, local / 0.2));
+    case 'sneak':
+      // Nervous darting glances.
+      return 0.55 * Math.tanh(3 * Math.sin(local * 3.3));
+    case 'run':
+      return 0.12 * Math.sin(local * 5);
+    case 'talk':
+      // Mostly to camera, small conversational drift.
+      return 0.15 * Math.sin(local * 1.3) - 0.05;
+    default:
+      return 0;
+  }
 }
 
 /**
@@ -317,27 +429,56 @@ export function buildScene(THREE, sceneData = {}, addons = {}) {
   scene.add(buildTree(THREE, kit, 4.0, 11.0, 1.0));
 
   // ---- Tick ----
+  // Main hero is the GLB Tick (addons.tick, from TickAsset.js). The
+  // procedural Tick from Tick.js is the backup when no GLB hero is passed.
   const tick = addons.tick ?? createTick(THREE, { RoundedBoxGeometry });
   scene.add(tick.group);
-
-  if (sceneData.tickEmotion) {
-    tick.setEmotion(sceneData.tickEmotion);
-  }
-
-  const action = sceneData.tickAction ?? 'idle';
-  const isMoving = MOVEMENT_ACTIONS.has(action);
+  const sampled = typeof tick.sample === 'function';
 
   // ---- Camera (fixed 9:16 aspect) ----
   const camera = new THREE.PerspectiveCamera(50, RENDER_ASPECT, 0.1, 200);
-  applyPreset(THREE, camera, sceneData.cameraPreset);
 
-  // Per-frame update closure that feeds action into Tick's ear motion.
-  function update(dt) {
-    tick.update(dt, { isMoving, action });
+  let shot = sceneData;
+  let shotEmotion = null;
+
+  /**
+   * Pose camera and Tick for one frame.
+   *
+   * @param {object} shotData   Storyboard scene the frame belongs to.
+   * @param {number} time       Absolute episode time in seconds.
+   * @param {number} localTime  Seconds since the shot started.
+   * @param {{ skipTick?: boolean }} [opts] skipTick: only set emotion/camera,
+   *   the caller advances a procedural Tick with update(dt).
+   */
+  function poseShot(shotData, time, localTime, opts = {}) {
+    shot = shotData;
+    const length = Math.max(1e-6, (shotData.endTime ?? 0) - (shotData.startTime ?? 0));
+    applyCamera(THREE, camera, shotData.cameraPreset, localTime / length, time);
+
+    const action = shotData.tickAction ?? 'idle';
+    const emotion = shotData.tickEmotion ?? 'neutral';
+    if (sampled && !opts.skipTick) {
+      tick.sample(time, { action, emotion, actionTime: localTime, lookX: gazeFor(action, localTime) });
+    } else if (shotEmotion !== emotion) {
+      tick.setEmotion(emotion);
+    }
+    shotEmotion = emotion;
   }
 
-  return { scene, camera, tick, update };
+  /** Incremental update for the procedural backup Tick (ear springs). */
+  function update(dt) {
+    const action = shot.tickAction ?? 'idle';
+    if (sampled) {
+      tick.update(dt, { action, emotion: shot.tickEmotion });
+    } else {
+      tick.update(dt, { isMoving: MOVEMENT_ACTIONS.has(action), action });
+    }
+  }
+
+  poseShot(sceneData, sceneData.startTime ?? 0, 0, { skipTick: !sampled });
+
+  return { scene, camera, tick, update, poseShot };
 }
 
 export default buildScene;
-export { CAMERA_PRESETS };
+export { CAMERA_PRESETS, CAMERA_MOVES, cameraPoseAt, gazeFor };
