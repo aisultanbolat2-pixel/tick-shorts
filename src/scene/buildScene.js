@@ -35,7 +35,7 @@ const MOVEMENT_ACTIONS = new Set(['walk', 'run', 'sneak']);
  * slightly below head height, looking a touch upward along the street.
  */
 const CAMERA_PRESETS = {
-  wide_establish: { position: [4.6, 1.6, 8.2], target: [-0.4, 2.0, 0], fov: 44 },
+  wide_establish: { position: [5.4, 1.5, 6.9], target: [-0.3, 2.1, 0], fov: 44 },
   snap_zoom: { position: [1.7, 2.6, 4.4], target: [0, 2.7, 0], fov: 34 },
   over_shoulder: { position: [-1.6, 3.6, -3.2], target: [1.0, 2.0, 4.0], fov: 50 },
   dutch_angle: { position: [-3.4, 1.4, 5.6], target: [0, 2.3, 0], fov: 46, roll: 0.22 },
@@ -318,8 +318,6 @@ export function buildScene(THREE, sceneData = {}, addons = {}) {
 
   // ---- Tick ----
   const tick = createTick(THREE, { RoundedBoxGeometry });
-  // Slight turn toward the default 3/4 camera.
-  tick.group.rotation.y = 0.35;
   scene.add(tick.group);
 
   if (sceneData.tickEmotion) {

@@ -37,6 +37,8 @@ export const FACE_COLORS = Object.freeze({
 });
 
 const S = FACE_TEXTURE_SIZE;
+/** Canon size of the drawn features relative to the base layout. */
+const FACE_FEATURE_SCALE = 1.25;
 const EYE_Y = S * 0.44;
 const EYE_LX = S * 0.31;
 const EYE_RX = S * 0.69;
@@ -177,6 +179,11 @@ function strokeMouth(ctx, draw, width = 11) {
 /** Draw a single emotion onto the given 2D context. */
 function drawEmotion(ctx, emotion) {
   ctx.clearRect(0, 0, S, S);
+  ctx.save();
+  // Features are drawn at FACE_FEATURE_SCALE around the canvas center so they read big on the head.
+  ctx.translate(S / 2, S / 2);
+  ctx.scale(FACE_FEATURE_SCALE, FACE_FEATURE_SCALE);
+  ctx.translate(-S / 2, -S / 2);
   drawFreckles(ctx);
 
   switch (emotion) {
@@ -280,6 +287,7 @@ function drawEmotion(ctx, emotion) {
       break;
     }
   }
+  ctx.restore();
 }
 
 /**

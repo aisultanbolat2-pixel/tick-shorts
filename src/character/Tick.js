@@ -50,7 +50,7 @@ export const TICK_DIMENSIONS = Object.freeze({
   torso: Object.freeze({ w: 1.16, h: 1.22, d: 0.62, bottom: 1.38 }),
   arm: Object.freeze({ w: 0.34, h: 0.92, d: 0.36, cuffH: 0.18, handSize: 0.3 }),
   head: Object.freeze({ w: 0.92, h: 0.9, d: 0.86 }),
-  face: Object.freeze({ size: 0.72, y: -0.07 }),
+  face: Object.freeze({ size: 0.72, y: -0.1 }),
   logo: Object.freeze({ radius: 0.27, y: 0.62 }), // y measured from torso bottom
   ear: Object.freeze({ w: 0.26, h: 0.9, d: 0.16, x: 0.27 }),
   roundness: 0.08, // default bevel radius for blocky parts
@@ -275,17 +275,16 @@ export function createTick(THREE, addons = {}) {
   const hood = new THREE.Group();
   hood.name = 'hood';
   headGroup.add(hood);
-  place(rbox(1.14, 1.08, 0.16, C.hoodie, 0.07), 0, 0.04, -0.51, hood, 'hoodBack');
-  place(rbox(1.16, 0.18, 1.0, C.hoodie, 0.08), 0, 0.55, -0.06, hood, 'hoodTop');
+  // One solid shell around the back/top/sides; the face side of the head pokes out of it.
+  place(rbox(1.18, 1.16, 1.0, C.hoodie, 0.2), 0, 0.06, -0.15, hood, 'hoodShell');
+  // Puffy rolled rim framing the face. Pieces overlap at the corners so there are no gaps.
   for (const side of [-1, 1]) {
-    place(rbox(0.17, 1.0, 1.0, C.hoodie, 0.08), side * 0.55, 0.0, -0.06, hood, 'hoodSide');
-    // Puffy rolled rim framing the face.
-    place(rbox(0.21, 0.98, 0.22, C.hoodie, 0.1), side * 0.545, -0.02, 0.44, hood, 'hoodRimSide');
+    place(rbox(0.2, 1.1, 0.24, C.hoodie, 0.1), side * 0.53, 0.0, 0.42, hood, 'hoodRimSide');
     // Shaded inner lining visible just inside the rim.
-    place(rbox(0.04, 0.86, 0.3, C.hoodInner, 0.015), side * 0.47, -0.02, 0.3, hood, 'hoodLining');
+    place(rbox(0.04, 0.9, 0.16, C.hoodInner, 0.015), side * 0.455, -0.02, 0.4, hood, 'hoodLining');
   }
-  place(rbox(1.3, 0.22, 0.22, C.hoodie, 0.1), 0, 0.53, 0.44, hood, 'hoodRimTop');
-  place(rbox(1.04, 0.04, 0.3, C.hoodInner, 0.015), 0, 0.455, 0.3, hood, 'hoodLiningTop');
+  place(rbox(1.26, 0.22, 0.24, C.hoodie, 0.1), 0, 0.5, 0.42, hood, 'hoodRimTop');
+  place(rbox(0.9, 0.04, 0.16, C.hoodInner, 0.015), 0, 0.455, 0.4, hood, 'hoodLiningTop');
   // Collar where the hood meets the shoulders.
   place(rbox(1.12, 0.17, 0.8, C.hoodie, 0.08), 0, -0.52, -0.02, hood, 'hoodCollar');
 
