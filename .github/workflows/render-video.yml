@@ -4,6 +4,14 @@ name: Render Tick Video
 # one Chromium session, verifies it with ffprobe and uploads the result.
 
 on:
+  # PRs that touch the render pipeline get a 10 s preview render.
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'assets/characters/**'
+      - 'episodes/**'
+      - 'package.json'
+      - '.github/workflows/render-video.yml'
   workflow_dispatch:
     inputs:
       episode:
