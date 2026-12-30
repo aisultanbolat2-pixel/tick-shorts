@@ -131,8 +131,10 @@ function makeGlowTexture() {
   c.width = c.height = 128;
   const g = c.getContext('2d');
   const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  grad.addColorStop(0, 'rgba(160,255,250,1)');
-  grad.addColorStop(0.35, 'rgba(60,230,255,0.45)');
+  // Halo ring: clear in the middle so the pause bars stay readable.
+  grad.addColorStop(0, 'rgba(0,200,255,0)');
+  grad.addColorStop(0.42, 'rgba(0,210,255,0.05)');
+  grad.addColorStop(0.62, 'rgba(40,225,255,0.55)');
   grad.addColorStop(1, 'rgba(0,200,255,0)');
   g.fillStyle = grad;
   g.fillRect(0, 0, 128, 128);
@@ -267,11 +269,11 @@ export function tickFromTemplate(template) {
     // Chest glow.
     const glow = clamp01(options.glow ?? 0);
     for (const m of barMaterials) {
-      m.color.copy(m.userData.baseColor).lerp(glowTint, 0.75 * glow);
-      m.emissiveIntensity = 0.9 * glow;
+      m.color.copy(m.userData.baseColor).lerp(glowTint, 0.92 * glow);
+      m.emissiveIntensity = 0.75 * glow;
     }
     glowSprite.visible = glow > 0.01;
-    glowSprite.material.opacity = 0.7 * glow;
+    glowSprite.material.opacity = 0.6 * glow;
 
     const closure = max(ex.lid, blinkAt(t, options.blinks));
     const cut = 1 - 2 * closure;

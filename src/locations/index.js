@@ -188,7 +188,7 @@ function schoolClock(kit) {
   const flag = kit.box(3.2, 2, 0.06, P.sky, { r: 0.03 });
   g.add(place(flag, 17.7, 14.6, 10));
   const birds = [bird(kit), bird(kit, { color: P.white }), bird(kit, { color: P.bubblegum })];
-  const birdSpots = [[4.2, 17.6, 9], [-4.6, 13.4, 10], [6.8, 12.2, 11.5]];
+  const birdSpots = [[2.5, 12.9, 9.8], [-4.6, 13.4, 10], [3.4, 17.9, 9.2]];
   birds.forEach((b, i) => { g.add(place(b, ...birdSpots[i], i === 1 ? Math.PI : 0)); b.userData.flap([0.9, -0.6, 0.3][i]); b.rotation.z = [0.15, -0.1, 0.25][i]; });
   const clouds = cloudBank(kit, [[-30, 40, -90, 3.2, 0.8], [20, 52, -110, 3.8, 0.6], [55, 34, -80, 2.4, 0.9]]);
   g.add(clouds.group);
