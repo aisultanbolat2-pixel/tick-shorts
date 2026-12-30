@@ -107,10 +107,10 @@ count, frame rate and duration and the command fails on any mismatch. Options:
 `--duration <sec>` (default: storyboard end), `--out <path>`, `--procedural`.
 No audio or subtitles yet.
 
-GitHub Actions: **Render Tick Video** (`.github/workflows/render-video.yml`,
-pull requests that touch the pipeline, or manually with episode / mode /
-duration inputs) renders, probes, fully
-decodes the MP4 and uploads it with a strip of one still per shot.
+GitHub Actions: **Render Tick Video** (`.github/workflows/render-video.yml`)
+runs a 10 s preview on pull requests that touch the pipeline, or manually with
+episode / mode / duration inputs. It renders, probes and fully decodes the MP4,
+then uploads it with a strip of one still per shot.
 **Render Tick Frame** renders frame 0 with both Tick models.
 
 ## Offline validation (no third-party deps)
