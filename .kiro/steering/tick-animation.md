@@ -336,3 +336,42 @@ Commands later code provides:
 - **`npm run validate`** — offline check (ESM syntax + `storyboard.json` schema
   against the enum values in this guide). Runs without three/playwright/chromium,
   so it is the go-to check when rendering dependencies are unavailable.
+
+---
+
+## 5. Episode production (Part 2 onward)
+
+Production is driven by `episodes/<ep>/storyboard.json` plus the voice file.
+New episodes should only need a storyboard, a script and a voice.
+
+### Storyboard additions (version 2)
+
+- `actors`: episode-level performances on GLB rigs (`rig: "tick"` or a key of
+  `rigs`, e.g. `"twin": { "symbol": "play" }` for the double). Keys use
+  absolute time: `action`, `expression`, `lookX/lookY` (eyes, live even when
+  frozen), `pose` + `poseWeight`, `sit`, `ikR/ikL` + `ikRTarget` (`chest`),
+  `ikRPress`, `glow`, `pupilScale`, `position`, `heading`. `paths` walk Tick
+  along ground polylines with planted feet. `freezeAt` freezes the body (only
+  the eyes move). `palmStar` shows the blue star on a palm. `visible` windows.
+- Cast NPCs accept `keys` (`pose`, `mood`, `headYaw`, `headPitch`, `heading`,
+  `position`), `paths` (constant speed walks), `blinks`, `visible`, `clock:
+  "real"`, and props can be held with `holdBy`.
+- `events`: `timeFreeze` and `timeResume` (`startFrozen` starts frozen);
+  `origin` aims the pulse at an actor's chest; `"pulse": false`, `"sfx": false`.
+- Shots: `look: "recording"` (phone camcorder look + REC UI), `feed` (show
+  another moment on a prop screen), `hide` (per-shot cheat), and episode-level
+  `clearOccluders` hides small set props between camera and target.
+- `narration.lines` (draft starts) and `narration.anchors` pin story beats to
+  spoken words; `audio.cues` place procedural sound effects.
+
+### Voice to final video
+
+1. Paste the script (`episodes/<ep>/script.md`) into ElevenLabs, export.
+2. Commit the file as `episodes/<ep>/voice.mp3` (or `.wav`).
+3. The `Render Episode` workflow aligns words with faster-whisper (language
+   forced to `en`), retimes the storyboard to the voice (`tools/retime.mjs`),
+   renders in parallel shards, builds word-by-word subtitles and the mix
+   (`src/audio/build.js`), and burns/muxes the final MP4 with FFmpeg.
+
+Framing rule for 9:16: two characters side by side rarely fit; stage them in
+depth (one near, one far) or use singles. Check with `node tools/framecheck.mjs <ep>`.
