@@ -95,35 +95,82 @@ In short: **`storyboard.json` + audio → per-frame Three.js render via Playwrig
 ## 2. Tick's fixed appearance
 
 The hero is named **Tick**. His look is frozen and must never drift between
-episodes.
+episodes. The canon below is implemented exactly in `src/character/Tick.js`
+(geometry, colors) and `src/character/face.js` (2D face).
 
-- **Blocky / voxel 3D character** (Roblox "In This Town" style).
-- Wears an **orange hooded hoodie**.
-- The hood has **bunny ears** on top.
-- A flat **2D face layer** on the front of the head that changes expression
-  (see directing rules).
+### Build and materials
+
+- **Chunky blocky Roblox-style body with rounded edges.** Every block is a
+  `RoundedBoxGeometry` (from `three/addons/geometries/RoundedBoxGeometry.js`)
+  with soft bevels. No sharp-edged plain boxes on Tick.
+- **Matte PBR materials:** `MeshStandardMaterial`, `roughness: 0.75`,
+  `metalness: 0`.
+- **Every Tick mesh has `castShadow = true` and `receiveShadow = true`.**
+- Orientation: Tick faces +Z, feet at `y = 0`, ~3.6 units tall without ears.
+  "Left/right" below means **from the viewer's point of view** when looking at
+  Tick's face.
+
+### Canon details
+
+| Part | Canon |
+| --- | --- |
+| Hoodie | Bright orange **`#FF5A00`**. |
+| Sleeve cuffs | **Black ribbed** cuffs (`#111113` with vertical ribs). |
+| Waistband | **Orange ribbed** band at the bottom of the hoodie. |
+| Chest logo | Large **black circle** centred on the chest with a **white pause symbol `‖`** (two vertical white bars) in the middle. |
+| Hood | Volumetric orange hood wrapped around the head with a puffy rim framing the face and a darker inner lining. |
+| Bunny ears | Two ears on the hood, orange outside, **peach inner part `#FFB074`**. The **left ear stands straight up**; the **right ear is asymmetrically bent down** (upper half folded outward/downward). |
+| Hair | Dark (`#2A1B14`) messy hair / fringe sticking out from under the hood over the forehead and at the temples. |
+| Skin | Warm skin tone `#F3B98C`. |
+| Face (2D Canvas decal) | **Bright turquoise eyes (`#19D3C5`) with white highlights**, thick dark brows, **light freckles on both cheeks**, and a **confident one-sided smirk** as the default (neutral) expression. |
+| Pants | Black cargo pants **`#1C1C1E`** with bulky side patch pockets with flaps on the thighs. |
+| Sneakers | Chunky: **white sole, white toe cap and white laces**, **orange upper and tongue**, **black side panels**. |
 
 ### Hard-coded as one reusable module
 
 Tick's appearance is hard-coded as a **single reusable module** so he looks
-**100% identical in every episode**. That module lives at:
+**100% identical in every episode**:
 
 ```
-src/character/Tick.js
+src/character/Tick.js   # geometry + frozen TICK_COLORS / TICK_DIMENSIONS
+src/character/face.js   # 2D Canvas face, frozen FACE_COLORS, all 5 emotions
 ```
 
-It exposes **frozen color and dimension constants** (e.g. the orange hoodie
-color, head/body/ear dimensions, hood geometry). These constants are the canon.
-Nothing per-episode may override them. The module returns a `THREE.Group` via a
-factory/class and exposes:
+The frozen constants (`TICK_COLORS`, `TICK_DIMENSIONS`, `FACE_COLORS`) are the
+canon. Nothing per-episode may override them. The module API:
 
-- `setEmotion(emotion)` — swaps the 2D face layer to match `tickEmotion`.
-- `update(dt, isMoving)` — advances animation, including the bunny-ear bob/sway
-  while Tick is moving.
+- `createTick(THREE, { RoundedBoxGeometry })` returns
+  `{ group, setEmotion, update, getEmotion }`, where `group` is a `THREE.Group`.
+  It throws if `RoundedBoxGeometry` is not passed in, so Tick can never be built
+  with a different geometry.
+- `setEmotion(emotion)` swaps the 2D face texture to match `tickEmotion`
+  (`neutral`, `happy`, `scared`, `angry`, `surprised`).
+- `update(dt, { action })` advances animation. Both ears have a light springy
+  sway at all times (a gentle idle sway) that gets bigger and faster while Tick
+  moves. The folded tip of the right ear lags and flops a little more. The
+  springs use fixed 1/240 s sub-steps, so a frame always renders the same pose.
 
 > Rule: never recolor, resize, or re-model Tick inside an episode. If Tick needs
-> to change, change the frozen constants in `src/character/Tick.js` once, and
-> every episode inherits it.
+> to change, change the frozen constants in `src/character/Tick.js` /
+> `src/character/face.js` once, and every episode inherits it.
+
+### Scene look (canon set, `src/scene/buildScene.js`)
+
+- Renderer: `configureRenderer(THREE, renderer)` enables
+  `renderer.shadowMap.enabled = true` with `THREE.PCFSoftShadowMap`, ACES
+  filmic tone mapping and sRGB output. Call it before rendering.
+- Lighting: a `DirectionalLight` sun that casts soft shadows, a
+  `HemisphereLight` (sky/ground) and a cool rim light. Light atmospheric fog
+  (`THREE.FogExp2`).
+- Sky: a vertical gradient sky dome (deep blue at the top, pale blue at the
+  horizon, matching the fog color).
+- Set: a small 3D town street with asphalt and road markings (dashed yellow
+  center line, white edge lines, a zebra crossing), a sidewalk with a curb,
+  colorful blocky houses with stepped roofs, windows and doors, a street lamp
+  and blocky trees.
+- Default camera (`wide_establish`): a 3/4 view from slightly to the side and
+  slightly below head height, so Tick's 3D volume and the street perspective
+  read immediately.
 
 ---
 
@@ -242,7 +289,7 @@ expressive "In This Town" feel.
    action (`walk`, `run`, `sneak`), the bunny ears on the hood bob and sway
    subtly in time with the motion (faster/bigger for `run`, slow and small for
    `sneak`). When Tick is not moving (`idle`, `talk`, `shocked`, `jump`), the
-   ears rest. This is driven by `Tick.update(dt, isMoving)`.
+   ears keep only a gentle springy idle sway. This is driven by `Tick.update(dt, { action })`.
 
 ---
 

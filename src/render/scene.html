@@ -45,7 +45,8 @@
 
     <script type="module">
       import * as THREE from 'three';
-      import { buildScene, RENDER_WIDTH, RENDER_HEIGHT } from '../scene/buildScene.js';
+      import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+      import { buildScene, configureRenderer, RENDER_WIDTH, RENDER_HEIGHT } from '../scene/buildScene.js';
       import { validateStoryboard } from '../storyboard/schema.js';
 
       // Signal flags Playwright polls on.
@@ -103,8 +104,9 @@
         });
         renderer.setPixelRatio(1);
         renderer.setSize(RENDER_WIDTH, RENDER_HEIGHT, false);
+        configureRenderer(THREE, renderer);
 
-        const { scene, camera, update } = buildScene(THREE, sceneData);
+        const { scene, camera, update } = buildScene(THREE, sceneData, { RoundedBoxGeometry });
 
         // Advance animation to this frame's local time in fixed steps so the
         // output is deterministic regardless of wall-clock timing.
