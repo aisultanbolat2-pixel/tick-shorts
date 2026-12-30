@@ -1,0 +1,183 @@
+{
+  "version": 2,
+  "title": "Time Freeze",
+  "fps": 30,
+  "duration": 8.0,
+  "lighting": "sunny_morning",
+  "narration": "In this town, time freezes every morning at exactly 8 A.M. And I'm the only one who can still move.",
+  "events": [
+    { "type": "timeFreeze", "time": 1.57, "gradeIn": 0.35, "pulse": { "duration": 0.6, "color": "#5FF2FF" } }
+  ],
+  "locations": {
+    "school_street": {
+      "cast": [
+        { "id": "bus", "prop": "schoolBus", "position": [-27, -0.25, -5.6], "heading": 0, "motion": { "type": "linear", "velocity": [7, 0, 0] } },
+        { "id": "kid_far", "npc": "kid_backpack_pink", "position": [-9, 0, -14.8], "heading": 90, "motion": { "type": "walk", "speed": 1.7 }, "phase": 0.4, "groundShadow": 0.9 },
+        { "id": "kid_near", "npc": "kid_backpack_yellow", "position": [-10.5, 0, -1.7], "heading": 90, "motion": { "type": "walk", "speed": 1.8 }, "phase": 1.9, "groundShadow": 0.9 },
+        { "id": "jogger", "npc": "adult_jogger", "position": [3, 0, -16.4], "heading": -90, "pose": "run", "motion": { "type": "walk", "speed": 4.2 }, "phase": 0.9, "groundShadow": 1.0 },
+        { "id": "parent", "npc": "adult_mint", "position": [-12.8, 0, -16.6], "heading": 180, "motion": { "type": "walk", "speed": 1.2 }, "phase": 2.6, "groundShadow": 1.0 }
+      ]
+    },
+    "ice_cream_stand": {
+      "cast": [
+        { "id": "vendor", "npc": "vendor", "position": [-0.6, 0.6, 0.7], "heading": 0, "pose": "reach", "mood": "surprised" },
+        { "id": "scoop_pink", "prop": "scoop", "options": { "color": "pink" }, "position": [0.25, 5.25, 4.1], "rotation": [18, 0, -12], "groundShadow": 0.7, "groundShadowStrength": 0.3 },
+        { "id": "scoop_mint", "prop": "scoop", "options": { "color": "mint" }, "position": [1.05, 6.35, 4.65], "rotation": [-10, 40, 22], "groundShadow": 0.7, "groundShadowStrength": 0.25 },
+        { "id": "scoop_lemon", "prop": "scoop", "options": { "color": "lemon" }, "position": [0.05, 7.45, 5.15], "rotation": [25, -30, 8], "groundShadow": 0.7, "groundShadowStrength": 0.22 },
+        { "id": "cone", "prop": "cone", "position": [0.75, 3.35, 4.45], "rotation": [38, 0, -28], "groundShadow": 0.6, "groundShadowStrength": 0.35 },
+        { "id": "sprinkles", "prop": "sprinkles", "options": { "count": 30 }, "position": [0.6, 6.3, 4.6] }
+      ]
+    },
+    "basketball_court": {
+      "cast": [
+        { "id": "baller", "npc": "baller", "position": [-0.9, 0, -0.35], "heading": 90, "pose": "jump_pass", "jumpHeight": 0.7, "mood": "focused", "groundShadow": 1.1 },
+        { "id": "ball", "prop": "basketball", "position": [1.45, 3.55, -0.3], "groundShadow": 0.55, "groundShadowStrength": 0.35, "aliveAfterAttach": true,
+          "attach": { "to": "tick.hand", "time": 7.1, "blend": 0.14, "offset": [0, 0.5, 0.2], "spin": 3.0 } }
+      ]
+    }
+  },
+  "shots": [
+    {
+      "startTime": 0.0,
+      "endTime": 2.0,
+      "location": "school_street",
+      "cameraPreset": "tracking",
+      "tickAction": "walk",
+      "tickEmotion": "neutral",
+      "subtitleText": "In this town, time freezes",
+      "sfx": "street_ambience_then_freeze",
+      "note": "Establishing: Tick walks to school, bus and kids moving. World freezes at 1.57 s.",
+      "review": 1.7,
+      "camera": {
+        "relativeTo": "tick",
+        "shake": 0.004,
+        "keys": [
+          { "t": 0.0, "position": [5.6, 2.3, 8.8], "target": [-1.4, 2.6, -1.6], "fov": 46 },
+          { "t": 2.0, "position": [6.4, 2.6, 9.8], "target": [-1.6, 2.7, -1.8], "fov": 46 }
+        ]
+      },
+      "tick": {
+        "position": [-3.2, 0, 0.6],
+        "heading": 80,
+        "keys": [
+          { "t": 0.0, "action": "walk", "moveAmount": 1, "lookX": 0.15, "expression": "neutral" },
+          { "t": 1.6, "moveAmount": 1, "lookX": 0.15 },
+          { "t": 1.66, "expression": "surprised", "blend": 0.12 },
+          { "t": 1.9, "moveAmount": 0, "ease": "out", "lookX": -0.55, "lookY": 0.1 }
+        ]
+      }
+    },
+    {
+      "startTime": 2.0,
+      "endTime": 3.5,
+      "location": "ice_cream_stand",
+      "cameraPreset": "orbit",
+      "tickAction": "idle",
+      "tickEmotion": "neutral",
+      "subtitleText": "every morning",
+      "sfx": "freeze_hum",
+      "note": "Frozen scoops above a dropped cone; camera orbits to show their 3D placement.",
+      "review": 2.95,
+      "tick": { "visible": false },
+      "shadowFocus": [0.5, 0, 3],
+      "camera": {
+        "ease": "inOut",
+        "keys": [
+          { "t": 2.0, "orbit": { "center": [0.5, 5.8, 4.5], "radius": 11.5, "angle": 38, "height": 0.2 }, "target": [0.4, 6.3, 3.6], "fov": 44 },
+          { "t": 3.5, "orbit": { "center": [0.5, 5.8, 4.5], "radius": 10.5, "angle": -8, "height": 1.2 }, "target": [0.5, 6.4, 3.8], "fov": 44 }
+        ]
+      }
+    },
+    {
+      "startTime": 3.5,
+      "endTime": 5.0,
+      "location": "school_clock",
+      "cameraPreset": "push_in",
+      "tickAction": "idle",
+      "tickEmotion": "neutral",
+      "subtitleText": "at exactly 8 A.M.",
+      "sfx": "clock_tick_stops",
+      "note": "School clock frozen at 8:00; controlled push-in. Freeze already active.",
+      "review": 4.8,
+      "tick": { "visible": false },
+      "shadowFocus": [0, 6, 6],
+      "shadowRadius": 22,
+      "camera": {
+        "ease": "inOut",
+        "keys": [
+          { "t": 3.5, "position": [3.2, 7.5, 36], "target": [0, 13.6, 5.8], "fov": 36 },
+          { "t": 5.0, "position": [1.2, 11.2, 24.5], "target": [0, 14.9, 5.8], "fov": 34 }
+        ]
+      }
+    },
+    {
+      "startTime": 5.0,
+      "endTime": 6.5,
+      "location": "school_street",
+      "cameraPreset": "close_up",
+      "tickAction": "idle",
+      "tickEmotion": "happy",
+      "subtitleText": "And I'm the only one",
+      "sfx": "chest_glow",
+      "note": "Close-up: looks around, natural blink, brows up, mischievous smirk, pause symbol glows cyan.",
+      "review": 6.12,
+      "camera": {
+        "relativeTo": "tick",
+        "keys": [
+          { "t": 5.0, "position": [3.75, 2.95, 4.35], "target": [0.0, 2.75, 0.0], "fov": 34 },
+          { "t": 6.5, "position": [3.15, 2.9, 3.85], "target": [0.0, 2.8, 0.0], "fov": 34 }
+        ]
+      },
+      "tick": {
+        "position": [1.4, 0, 1.6],
+        "heading": 38,
+        "blinks": [5.52, 6.38],
+        "keys": [
+          { "t": 5.0, "action": "idle", "expression": "curious", "lookX": -0.6, "lookY": 0.05, "glow": 0 },
+          { "t": 5.4, "lookX": 0.55, "lookY": 0.12 },
+          { "t": 5.6, "expression": "surprised", "blend": 0.12 },
+          { "t": 5.8, "lookX": 0.05, "lookY": 0.0 },
+          { "t": 5.85, "expression": "smirk", "blend": 0.45 },
+          { "t": 5.9, "glow": 0 },
+          { "t": 6.05, "glow": 1, "ease": "out" },
+          { "t": 6.4, "glow": 0 }
+        ]
+      }
+    },
+    {
+      "startTime": 6.5,
+      "endTime": 8.0,
+      "location": "basketball_court",
+      "cameraPreset": "push_in",
+      "tickAction": "idle",
+      "tickEmotion": "happy",
+      "subtitleText": "who can still move.",
+      "sfx": "ball_unfreeze",
+      "note": "Frozen player mid-jump; Tick takes the suspended ball, which comes alive on touch.",
+      "review": 7.75,
+      "effects": [
+        { "id": "touch", "type": "sparkle", "target": "ball", "time": 7.1, "duration": 0.45, "size": 2.4 }
+      ],
+      "camera": {
+        "ease": "inOut",
+        "keys": [
+          { "t": 6.5, "position": [5.2, 1.9, 11.5], "target": [0.6, 5.0, -1.0], "fov": 48 },
+          { "t": 8.0, "position": [4.4, 2.1, 9.9], "target": [0.9, 4.8, -0.9], "fov": 48 }
+        ]
+      },
+      "tick": {
+        "position": [2.55, 0, -1.0],
+        "heading": -90,
+        "hand": "R",
+        "keys": [
+          { "t": 6.5, "action": "idle", "expression": "curious", "lookX": 0.1, "lookY": 0.45, "poseWeight": 0, "pose": { "armRX": -0.2, "armRZ": 0.14, "elbowR": -0.1 } },
+          { "t": 6.62, "poseWeight": 1 },
+          { "t": 7.08, "pose": { "armRX": -2.55, "armRZ": 0.12, "elbowR": -0.12 }, "ease": "inOut" },
+          { "t": 7.15, "expression": "smirk", "blend": 0.3 },
+          { "t": 7.2, "lookX": 0.1, "lookY": 0.4 },
+          { "t": 7.5, "pose": { "armRX": -1.25, "armRZ": 0.05, "elbowR": -1.35 }, "ease": "inOut", "lookX": 0.45, "lookY": 0.05 }
+        ]
+      }
+    }
+  ]
+}

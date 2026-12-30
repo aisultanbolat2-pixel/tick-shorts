@@ -11,7 +11,8 @@
     "validate": "node src/validate.js",
     "render:frame": "node src/render/renderFrame.js",
     "render:episode": "node src/render/renderEpisode.js",
-    "render:preview": "node src/render/renderEpisode.js --mode preview"
+    "render:preview": "node src/render/renderEpisode.js --mode preview",
+    "render:stills": "node src/render/renderStills.js"
   },
   "dependencies": {
     "three": "^0.160.0"

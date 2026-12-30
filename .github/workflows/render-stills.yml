@@ -1,0 +1,68 @@
+name: Render Review Stills
+
+# Renders one representative still per shot (shot "review" time) in a single
+# Chromium session and composes a contact sheet for visual review.
+
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'assets/**'
+      - 'episodes/**'
+      - 'package.json'
+      - '.github/workflows/render-stills.yml'
+  workflow_dispatch:
+    inputs:
+      episode:
+        description: Episode folder under episodes/
+        default: ep_02
+      mode:
+        description: Render mode
+        type: choice
+        options: [review, preview, final]
+        default: review
+      frames:
+        description: Comma-separated frame numbers (empty = one per shot)
+        default: ''
+
+jobs:
+  render-stills:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      EPISODE: ${{ inputs.episode || 'ep_02' }}
+      MODE: ${{ inputs.mode || 'review' }}
+      FRAMES: ${{ inputs.frames }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Validate project
+        run: npm run validate
+
+      - name: Render stills
+        run: |
+          args=(--episode "$EPISODE" --mode "$MODE")
+          if [ -n "$FRAMES" ]; then args+=(--frames "$FRAMES"); fi
+          mkdir -p "output/$EPISODE/review"
+          npm run render:stills -- "${args[@]}" 2>&1 | tee "output/$EPISODE/review/render.log"
+          test "${PIPESTATUS[0]}" -eq 0
+
+      - name: Upload stills
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.EPISODE }}-review-stills
+          path: output/${{ env.EPISODE }}/review/
+          if-no-files-found: error

@@ -58,7 +58,7 @@ const easeOutCubic = (u) => 1 - (1 - u) ** 3;
 const CAMERA_MOVES = {
   // Slow dolly in with a slight arc around Tick.
   wide_establish: {
-    shake: 0.015,
+    shake: 0.005,
     keys: [
       { u: 0, ...CAMERA_PRESETS.wide_establish },
       { u: 1, position: [4.3, 1.75, 5.9], target: [-0.2, 2.2, 0], fov: 42, ease: easeInOut },
@@ -66,24 +66,26 @@ const CAMERA_MOVES = {
   },
   // Fast punch-in on the reaction, then a slow creep.
   snap_zoom: {
-    shake: 0.02,
+    shake: 0.005,
     keys: [
       { u: 0, ...CAMERA_PRESETS.snap_zoom },
-      { u: 0.18, position: [1.35, 2.75, 3.6], target: [0, 2.85, 0], fov: 27, ease: easeOutCubic },
-      { u: 1, position: [1.25, 2.8, 3.35], target: [0, 2.9, 0], fov: 25, ease: easeInOut },
+      // Ends on a head-and-shoulders frame: both eyes and the hood stay inside.
+      { u: 0.18, position: [1.55, 2.85, 4.3], target: [0, 3.0, 0], fov: 31, ease: easeOutCubic },
+      { u: 1, position: [1.45, 2.9, 4.05], target: [0, 3.05, 0], fov: 30, ease: easeInOut },
     ],
   },
-  // Slow lateral track behind Tick's shoulder.
+  // Behind Tick's shoulder, far enough that he fills about a third of the
+  // frame (lower left) and the street he is creeping toward stays visible.
   over_shoulder: {
-    shake: 0.012,
+    shake: 0.004,
     keys: [
-      { u: 0, ...CAMERA_PRESETS.over_shoulder },
-      { u: 1, position: [-0.9, 3.45, -3.0], target: [1.5, 2.0, 4.0], fov: 48, ease: easeInOut },
+      { u: 0, position: [-3.6, 5.2, -8.6], target: [2.2, 1.9, 7.5], fov: 44 },
+      { u: 1, position: [-3.1, 5.0, -8.0], target: [2.4, 1.9, 7.5], fov: 43, ease: easeInOut },
     ],
   },
   // Tilted, energetic push with the roll easing back a little.
   dutch_angle: {
-    shake: 0.04,
+    shake: 0.01,
     keys: [
       { u: 0, ...CAMERA_PRESETS.dutch_angle },
       { u: 1, position: [-2.7, 1.3, 4.9], target: [0, 2.3, 0], fov: 44, roll: 0.14, ease: easeInOut },
@@ -91,10 +93,10 @@ const CAMERA_MOVES = {
   },
   // Gentle push-in on the face.
   close_up: {
-    shake: 0.008,
+    shake: 0.003,
     keys: [
-      { u: 0, ...CAMERA_PRESETS.close_up },
-      { u: 1, position: [0.85, 3.0, 2.35], target: [0, 3.0, 0], fov: 30, ease: easeInOut },
+      { u: 0, position: [1.35, 3.05, 3.9], target: [0, 2.95, 0], fov: 32 },
+      { u: 1, position: [1.15, 3.0, 3.45], target: [0, 2.95, 0], fov: 32, ease: easeInOut },
     ],
   },
 };
@@ -126,7 +128,7 @@ function cameraPoseAt(presetName, u) {
  * Point the camera for a shot. `u` is normalized shot time, `time` absolute
  * episode time (drives the handheld sway so it never restarts on a cut).
  */
-function applyCamera(THREE, camera, presetName, u = 0, time = 0) {
+function applyCamera(THREE, camera, presetName, u = 0, time = 0, offset = [0, 0, 0]) {
   const pose = cameraPoseAt(presetName, u);
   const s = pose.shake * (time > 0 ? 1 : 0);
   const sway = [
@@ -135,13 +137,22 @@ function applyCamera(THREE, camera, presetName, u = 0, time = 0) {
     0,
   ];
   camera.fov = pose.fov;
-  camera.position.set(pose.position[0] + sway[0], pose.position[1] + sway[1], pose.position[2]);
+  camera.position.set(pose.position[0] + sway[0] + offset[0], pose.position[1] + sway[1] + offset[1], pose.position[2] + offset[2]);
   camera.up.set(0, 1, 0);
-  camera.lookAt(new THREE.Vector3(...pose.target));
+  camera.lookAt(new THREE.Vector3(pose.target[0] + offset[0], pose.target[1] + offset[1], pose.target[2] + offset[2]));
   if (pose.roll) camera.rotateZ(pose.roll);
   camera.updateProjectionMatrix();
   return pose;
 }
+
+/**
+ * Direction Tick travels (degrees about Y, 0 = +Z toward the default camera)
+ * when a shot's action is a movement. The camera follows him.
+ */
+const TRAVEL_HEADING = {
+  over_shoulder: 8, // creeps toward the road, away from the camera
+  dutch_angle: -90, // runs along the sidewalk
+};
 
 /**
  * Where Tick looks (-1..1, fed to the GLB rig as lookX) for an action at shot
@@ -156,8 +167,8 @@ function gazeFor(action, local) {
       // Snaps toward the thing he just noticed.
       return 0.65 * easeOutCubic(Math.min(1, local / 0.2));
     case 'sneak':
-      // Nervous darting glances.
-      return 0.55 * Math.tanh(3 * Math.sin(local * 3.3));
+      // Nervous glances, eased so the head never snaps.
+      return 0.45 * Math.sin(local * 2.4);
     case 'run':
       return 0.12 * Math.sin(local * 5);
     case 'talk':
@@ -453,12 +464,29 @@ export function buildScene(THREE, sceneData = {}, addons = {}) {
   function poseShot(shotData, time, localTime, opts = {}) {
     shot = shotData;
     const length = Math.max(1e-6, (shotData.endTime ?? 0) - (shotData.startTime ?? 0));
-    applyCamera(THREE, camera, shotData.cameraPreset, localTime / length, time);
-
     const action = shotData.tickAction ?? 'idle';
     const emotion = shotData.tickEmotion ?? 'neutral';
+
+    // GLB Tick really travels while walking/running/sneaking: the distance is
+    // the planted-foot integral, so steps and ground speed stay in sync.
+    let offset = [0, 0, 0];
+    tick.group.position.set(0, 0, 0);
+    tick.group.rotation.y = 0;
+    if (sampled && MOVEMENT_ACTIONS.has(action) && typeof tick.travel === 'function') {
+      const heading = ((TRAVEL_HEADING[shotData.cameraPreset] ?? 0) * Math.PI) / 180;
+      const d = tick.travel(shotData.startTime ?? 0, time, { action });
+      offset = [Math.sin(heading) * d, 0, Math.cos(heading) * d];
+      tick.group.position.set(...offset);
+      tick.group.rotation.y = heading;
+    }
+    applyCamera(THREE, camera, shotData.cameraPreset, localTime / length, time, offset);
+
     if (sampled && !opts.skipTick) {
-      tick.sample(time, { action, emotion, actionTime: localTime, lookX: gazeFor(action, localTime) });
+      const look = (tt) => gazeFor(action, Math.max(0, tt));
+      tick.sample(time, {
+        action, emotion, actionTime: localTime, lookX: look(localTime),
+        headX: 0.85 * look(localTime - 0.12), headXLag: 0.85 * look(localTime - 0.3),
+      });
     } else if (shotEmotion !== emotion) {
       tick.setEmotion(emotion);
     }

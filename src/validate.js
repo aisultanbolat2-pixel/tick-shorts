@@ -15,7 +15,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { validateStoryboard } from './storyboard/schema.js';
+import { validateStoryboard, validateEpisode, isEpisodeV2 } from './storyboard/schema.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -61,9 +61,11 @@ function checkStoryboard(relPath) {
     return;
   }
 
-  const { valid, errors } = validateStoryboard(data);
+  const v2 = isEpisodeV2(data);
+  const { valid, errors } = v2 ? validateEpisode(data) : validateStoryboard(data);
   if (valid) {
-    pass(`storyboard valid (${data.length} scenes): ${relPath}`);
+    const shots = v2 ? data.shots.length : data.length;
+    pass(`storyboard valid (${v2 ? 'v2, ' : ''}${shots} scenes): ${relPath}`);
   } else {
     fail(`storyboard valid: ${relPath}`, errors.join('\n'));
   }
@@ -102,7 +104,9 @@ function checkEsmSyntax() {
 }
 
 console.log('tick-shorts offline validation\n');
-checkStoryboard('episodes/ep_01/storyboard.json');
+for (const ep of readdirSync(join(projectRoot, 'episodes')).sort()) {
+  checkStoryboard(`episodes/${ep}/storyboard.json`);
+}
 checkEsmSyntax();
 
 console.log('');

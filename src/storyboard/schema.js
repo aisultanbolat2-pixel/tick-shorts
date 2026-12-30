@@ -17,6 +17,10 @@ export const CAMERA_PRESETS = Object.freeze([
   'over_shoulder',
   'dutch_angle',
   'close_up',
+  // Added for version-2 episodes (explicit camera keys describe the move).
+  'orbit',
+  'push_in',
+  'tracking',
 ]);
 
 /** Allowed values for `tickAction`. */
@@ -77,11 +81,19 @@ function isString(value) {
  * @returns {{ valid: boolean, errors: string[] }}
  */
 export function validateStoryboard(data) {
-  const errors = [];
-
   if (!Array.isArray(data)) {
     return { valid: false, errors: ['storyboard must be a JSON array of scenes'] };
   }
+  const errors = validateShots(data, []);
+  return { valid: errors.length === 0, errors };
+}
+
+/**
+ * Shared scene/shot checks. `optionalFields` lists extra keys a shot may have
+ * (version-2 episodes); the legacy array format allows none.
+ */
+function validateShots(data, optionalFields) {
+  const errors = [];
 
   if (data.length < 1) {
     errors.push('storyboard must contain at least one scene');
@@ -104,7 +116,7 @@ export function validateStoryboard(data) {
       }
     }
     for (const field of Object.keys(scene)) {
-      if (!REQUIRED_SCENE_FIELDS.includes(field)) {
+      if (!REQUIRED_SCENE_FIELDS.includes(field) && !optionalFields.includes(field)) {
         errors.push(`${where} has unexpected field "${field}"`);
       }
     }
@@ -171,6 +183,102 @@ export function validateStoryboard(data) {
       }
 
       prevEndTime = scene.endTime;
+    }
+  });
+
+  return errors;
+}
+
+// ---------------------------------------------------------------------------
+// Version-2 episodes
+// ---------------------------------------------------------------------------
+//
+// { "version": 2, "title", "fps": 30, "duration", "lighting",
+//   "events": [{ "type": "timeFreeze", "time", "gradeIn", "pulse" }],
+//   "locations": { "<name>": { "cast": [ { "id", "prop" | "npc", "position", ... } ] } },
+//   "shots": [ <legacy scene fields> + "camera" (required), "tick", "effects",
+//              "review", "shadowFocus", "shadowRadius", "note" ] }
+// Shots keep the 1.5-2.5 s rule and all legacy enums.
+
+/** Locations implemented in src/locations/index.js (keep in sync). */
+export const V2_LOCATIONS = Object.freeze(['school_street', 'ice_cream_stand', 'school_clock', 'basketball_court']);
+
+/** Expression presets in src/character/TickAsset.js (keep in sync). */
+export const TICK_EXPRESSION_NAMES = Object.freeze([...TICK_EMOTIONS, 'curious', 'smirk']);
+
+export const V2_SHOT_FIELDS = Object.freeze(['camera', 'tick', 'effects', 'review', 'shadowFocus', 'shadowRadius', 'note']);
+const V2_EVENT_TYPES = Object.freeze(['timeFreeze']);
+
+export function isEpisodeV2(data) {
+  return data !== null && typeof data === 'object' && !Array.isArray(data) && data.version === 2;
+}
+
+function isVec3(v) {
+  return Array.isArray(v) && v.length === 3 && v.every(isNumber);
+}
+
+export function validateEpisode(data) {
+  if (!isEpisodeV2(data)) return { valid: false, errors: ['episode must be an object with "version": 2'] };
+  const errors = [];
+  if (!Array.isArray(data.shots) || data.shots.length === 0) {
+    return { valid: false, errors: ['episode.shots must be a non-empty array'] };
+  }
+  errors.push(...validateShots(data.shots, V2_SHOT_FIELDS));
+  if (data.fps !== undefined && data.fps !== 30) errors.push('episode.fps must be 30');
+  const last = data.shots[data.shots.length - 1];
+  if (!isNumber(data.duration)) errors.push('episode.duration must be a number');
+  else if (isNumber(last.endTime) && Math.abs(data.duration - last.endTime) > EPSILON) {
+    errors.push(`episode.duration ${data.duration} must equal the last shot's endTime ${last.endTime}`);
+  }
+
+  for (const [i, ev] of (data.events ?? []).entries()) {
+    if (!V2_EVENT_TYPES.includes(ev.type)) errors.push(`events[${i}].type must be one of: ${V2_EVENT_TYPES.join(', ')}`);
+    if (!isNumber(ev.time) || ev.time < 0 || ev.time > data.duration) errors.push(`events[${i}].time must be within the episode`);
+  }
+
+  const castIds = new Set();
+  for (const [name, loc] of Object.entries(data.locations ?? {})) {
+    if (!V2_LOCATIONS.includes(name)) errors.push(`locations.${name} is not a known location (${V2_LOCATIONS.join(', ')})`);
+    for (const [i, c] of (loc.cast ?? []).entries()) {
+      const where = `locations.${name}.cast[${i}]`;
+      if (!isString(c.id) || !c.id) errors.push(`${where}.id must be a non-empty string`);
+      else if (castIds.has(c.id)) errors.push(`${where}.id "${c.id}" is duplicated`);
+      else castIds.add(c.id);
+      if (!!c.prop === !!c.npc) errors.push(`${where} needs exactly one of "prop" or "npc"`);
+      if (c.position !== undefined && !isVec3(c.position)) errors.push(`${where}.position must be [x, y, z]`);
+      if (c.attach && (!isNumber(c.attach.time) || c.attach.to !== 'tick.hand')) errors.push(`${where}.attach needs { to: "tick.hand", time }`);
+    }
+  }
+
+  data.shots.forEach((shot, i) => {
+    const where = `shots[${i}]`;
+    if (!V2_LOCATIONS.includes(shot.location)) errors.push(`${where}.location "${shot.location}" is not one of: ${V2_LOCATIONS.join(', ')}`);
+    const cam = shot.camera;
+    if (!cam || !Array.isArray(cam.keys) || cam.keys.length === 0) {
+      errors.push(`${where}.camera.keys must be a non-empty array`);
+    } else {
+      cam.keys.forEach((k, j) => {
+        const kw = `${where}.camera.keys[${j}]`;
+        if (!isNumber(k.t)) errors.push(`${kw}.t must be a number`);
+        if (!isVec3(k.target)) errors.push(`${kw}.target must be [x, y, z]`);
+        if (!isVec3(k.position) && !(k.orbit && isVec3(k.orbit.center))) errors.push(`${kw} needs position [x, y, z] or orbit { center, radius, angle, height }`);
+      });
+    }
+    if (shot.tick && shot.tick.visible !== false) {
+      if (!isVec3(shot.tick.position)) errors.push(`${where}.tick.position must be [x, y, z]`);
+      for (const [j, k] of (shot.tick.keys ?? []).entries()) {
+        const kw = `${where}.tick.keys[${j}]`;
+        if (!isNumber(k.t)) errors.push(`${kw}.t must be a number`);
+        if (k.action !== undefined && !TICK_ACTIONS.includes(k.action)) errors.push(`${kw}.action "${k.action}" is not one of: ${TICK_ACTIONS.join(', ')}`);
+        if (k.expression !== undefined && !TICK_EXPRESSION_NAMES.includes(k.expression)) errors.push(`${kw}.expression "${k.expression}" is not one of: ${TICK_EXPRESSION_NAMES.join(', ')}`);
+      }
+    }
+    if (shot.review !== undefined && !(isNumber(shot.review) && shot.review >= shot.startTime && shot.review < shot.endTime)) {
+      errors.push(`${where}.review must be a time inside the shot`);
+    }
+    for (const [j, fx] of (shot.effects ?? []).entries()) {
+      if (fx.type !== 'sparkle') errors.push(`${where}.effects[${j}].type must be "sparkle"`);
+      if (fx.target !== undefined && !castIds.has(fx.target)) errors.push(`${where}.effects[${j}].target "${fx.target}" is not a cast id`);
     }
   });
 

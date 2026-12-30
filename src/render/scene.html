@@ -53,7 +53,7 @@
       import * as THREE from 'three';
       import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
       import { buildScene, configureRenderer } from '../scene/buildScene.js';
-      import { validateStoryboard } from '../storyboard/schema.js';
+      import { validateStoryboard, validateEpisode, isEpisodeV2 } from '../storyboard/schema.js';
 
       window.__stageReady = false;
       window.__stageError = null;
@@ -93,11 +93,13 @@
 
         const res = await fetch(`../../episodes/${episode}/storyboard.json`);
         if (!res.ok) throw new Error(`Could not load storyboard for ${episode}: HTTP ${res.status}`);
-        const storyboard = await res.json();
-        const { valid, errors } = validateStoryboard(storyboard);
+        const data = await res.json();
+        const v2 = isEpisodeV2(data);
+        const { valid, errors } = v2 ? validateEpisode(data) : validateStoryboard(data);
         if (!valid) throw new Error(`Invalid storyboard: ${errors.join('; ')}`);
+        const storyboard = v2 ? data.shots : data;
 
-        const totalDuration = duration ?? storyboard[storyboard.length - 1].endTime;
+        const totalDuration = duration ?? (v2 ? data.duration : storyboard[storyboard.length - 1].endTime);
         const frameCount = Math.round(totalDuration * FPS);
 
         const canvas = document.getElementById('stage');
@@ -111,32 +113,40 @@
         // Main hero: the GLB Tick, loaded once per page. The procedural Tick
         // (src/character/Tick.js) is kept as a backup via ?hero=procedural.
         const addons = { RoundedBoxGeometry };
-        if (hero === 'glb') {
+        if (hero === 'glb' || v2) {
+          if (v2 && hero !== 'glb') throw new Error('Version-2 episodes need the GLB Tick (hero=glb)');
           const { tickFromTemplate, loadTickTemplate } = await import('../character/TickAsset.js');
           const template = await loadTickTemplate('../../assets/characters/tick.glb');
           addons.tick = tickFromTemplate(template);
         }
-        const stage = buildScene(THREE, storyboard[0], addons);
 
-        // The procedural backup only supports incremental update(dt), so it is
-        // stepped forward in fixed 1/FPS steps from the start of each shot.
-        let legacy = { scene: -1, time: 0 };
+        let poseFrame;
+        if (v2) {
+          const { createEpisodeStage } = await import('../scene/episodeStage.js');
+          const stage = createEpisodeStage(data, { tick: addons.tick, width, height, renderer });
+          poseFrame = (frame) => stage.renderFrame(frame);
+        } else {
+          const stage = buildScene(THREE, storyboard[0], addons);
 
-        function poseFrame(frame) {
-          const t = frame / FPS;
-          const index = sceneIndexForTime(storyboard, t);
-          const shot = storyboard[index];
-          const localTime = Math.max(0, t - shot.startTime);
-          if (hero === 'glb') {
-            stage.poseShot(shot, t, localTime);
-          } else {
-            if (legacy.scene !== index || legacy.time > localTime + 1e-9) {
-              legacy = { scene: index, time: 0 };
+          // The procedural backup only supports incremental update(dt), so it is
+          // stepped forward in fixed 1/FPS steps from the start of each shot.
+          let legacy = { scene: -1, time: 0 };
+          poseFrame = (frame) => {
+            const t = frame / FPS;
+            const index = sceneIndexForTime(storyboard, t);
+            const shot = storyboard[index];
+            const localTime = Math.max(0, t - shot.startTime);
+            if (hero === 'glb') {
+              stage.poseShot(shot, t, localTime);
+            } else {
+              if (legacy.scene !== index || legacy.time > localTime + 1e-9) {
+                legacy = { scene: index, time: 0 };
+              }
+              stage.poseShot(shot, t, localTime, { skipTick: true });
+              for (; legacy.time < localTime - 1e-9; legacy.time += 1 / FPS) stage.update(1 / FPS);
             }
-            stage.poseShot(shot, t, localTime, { skipTick: true });
-            for (; legacy.time < localTime - 1e-9; legacy.time += 1 / FPS) stage.update(1 / FPS);
-          }
-          renderer.render(stage.scene, stage.camera);
+            renderer.render(stage.scene, stage.camera);
+          };
         }
 
         const gl = renderer.getContext();
@@ -151,6 +161,7 @@
             width,
             height,
             hero,
+            version: v2 ? 2 : 1,
             scenes: storyboard.map((s) => ({ startTime: s.startTime, endTime: s.endTime, cameraPreset: s.cameraPreset, tickAction: s.tickAction, tickEmotion: s.tickEmotion })),
           },
           framePNG(frame) {
