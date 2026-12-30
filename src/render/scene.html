@@ -125,6 +125,7 @@
           const { createEpisodeStage } = await import('../scene/episodeStage.js');
           const stage = createEpisodeStage(data, { tick: addons.tick, width, height, renderer });
           poseFrame = (frame) => stage.renderFrame(frame);
+          window.__stageDebug = () => stage.debug();
         } else {
           const stage = buildScene(THREE, storyboard[0], addons);
 

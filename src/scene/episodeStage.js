@@ -361,6 +361,7 @@ export function createEpisodeStage(episode, { tick, width, height, renderer }) {
     }
   }
 
+  let lastDebug = null;
   function renderFrame(frame) {
     const t = frame / fps;
     const shot = shotAt(t);
@@ -435,6 +436,7 @@ export function createEpisodeStage(episode, { tick, width, height, renderer }) {
     }
 
     renderer.render(scene, camera);
+    lastDebug = { t, shot: shot.location, tick: state ? tick.debug?.() : null };
     return shot;
   }
 
@@ -443,6 +445,7 @@ export function createEpisodeStage(episode, { tick, width, height, renderer }) {
     scene,
     camera,
     renderFrame,
+    debug: () => lastDebug,
     info: { fps, duration, frameCount: Math.round(duration * fps) },
   };
 }

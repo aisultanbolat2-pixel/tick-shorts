@@ -109,7 +109,8 @@ async function main() {
       writeFileSync(file, Buffer.from(String(dataUrl).split(',')[1], 'base64'));
       images.push(dataUrl);
       labels.push([`SHOT ${n} · ${time.toFixed(2)}s · f${frame}`, `${shot.location} · ${shot.cameraPreset}`]);
-      console.log(`  ${file}  (${Date.now() - t1} ms)`);
+      const dbg = await page.evaluate(() => (window.__stageDebug ? window.__stageDebug() : null));
+      console.log(`  ${file}  (${Date.now() - t1} ms)${dbg ? ` ${JSON.stringify(dbg)}` : ''}`);
     }
     const tFrames = Date.now();
     const title = [

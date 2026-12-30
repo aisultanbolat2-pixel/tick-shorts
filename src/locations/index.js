@@ -91,7 +91,7 @@ function schoolStreet(kit) {
   g.add(place(lampPost(kit), 15, 0, -2.4));
   g.add(place(lampPost(kit), 3, 0, -13.4));
   g.add(place(mailbox(kit), 9, 0, -14.2));
-  g.add(place(streetSign(kit, { kind: 'street', text: 'MAPLE ST' }), -9.5, 0, -13.3));
+  g.add(place(streetSign(kit, { kind: 'street', text: 'MAPLE ST' }), -22, 0, -13.3));
   g.add(place(bench(kit, { color: P.sky }), 13, 0, -16.8));
   g.add(place(planter(kit, { length: 3, color: P.pink, flowers: [P.butter, P.white, P.lavender] }), -1, 0, -13.6));
 

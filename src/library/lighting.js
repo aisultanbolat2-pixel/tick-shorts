@@ -16,9 +16,9 @@ export const LIGHTING_PRESETS = Object.freeze({
     fog: { color: '#F3E9E6', density: 0.012 },
     exposure: 1.0,
     frozen: {
-      sun: '#E6F2FF', hemiSky: '#D4F4FF', hemiGround: '#C9DCE0', rim: '#9FF3FF',
-      skyTop: '#4D9FDD', skyMid: '#9FDBF5', skyHorizon: '#DDF6FA', fog: '#DDF0F4',
-      sunIntensity: 2.55,
+      sun: '#F4F2EE', hemiSky: '#D8F0FF', hemiGround: '#E3DED6', rim: '#A8F2FF',
+      skyTop: '#4499E2', skyMid: '#96D2F7', skyHorizon: '#E9F4F6', fog: '#E8F0F2',
+      sunIntensity: 2.75,
     },
   },
 });

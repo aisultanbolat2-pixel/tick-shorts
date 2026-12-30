@@ -46,8 +46,8 @@ export const PALETTE = Object.freeze({
 });
 
 /** Freeze grade target: cool, slightly desaturated. */
-const FREEZE_TINT = new THREE.Color('#CFEFFF');
-const FREEZE_DESAT = 0.38;
+const FREEZE_TINT = new THREE.Color('#E4F5FF');
+const FREEZE_DESAT = 0.2;
 
 export function createKit() {
   const materials = new Map();

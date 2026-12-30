@@ -528,7 +528,7 @@ export function cone(kit, { height = 1.6, radius = 0.55 } = {}) {
 }
 
 /** Sprinkles: small coloured capsules scattered in a box (instanced). */
-export function sprinkles(kit, { count = 26, spread = [2.4, 1.6, 1.6], seed = 3 } = {}) {
+export function sprinkles(kit, { count = 26, spread = [1.8, 2.6, 1.2], seed = 3 } = {}) {
   const colors = [P.pink, P.butter, P.sky, P.mint, P.lavender, P.white];
   const geometry = kit.roundedBox(0.09, 0.26, 0.09, 0.04);
   const material = kit.mat('#FFFFFF', { roughness: 0.5 });

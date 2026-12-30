@@ -79,8 +79,8 @@ const CAMERA_MOVES = {
   over_shoulder: {
     shake: 0.004,
     keys: [
-      { u: 0, position: [-3.6, 5.2, -8.6], target: [2.2, 1.9, 7.5], fov: 44 },
-      { u: 1, position: [-3.1, 5.0, -8.0], target: [2.4, 1.9, 7.5], fov: 43, ease: easeInOut },
+      { u: 0, position: [-3.4, 6.6, -3.7], target: [2.0, 1.2, 8.5], fov: 54 },
+      { u: 1, position: [-3.0, 6.5, -3.6], target: [2.2, 1.2, 8.5], fov: 53, ease: easeInOut },
     ],
   },
   // Tilted, energetic push with the roll easing back a little.
@@ -479,7 +479,9 @@ export function buildScene(THREE, sceneData = {}, addons = {}) {
       tick.group.position.set(...offset);
       tick.group.rotation.y = heading;
     }
-    applyCamera(THREE, camera, shotData.cameraPreset, localTime / length, time, offset);
+    // over_shoulder keeps the camera planted so Tick creeps away into the frame.
+    const follow = shotData.cameraPreset === 'over_shoulder' ? [0, 0, 0] : offset;
+    applyCamera(THREE, camera, shotData.cameraPreset, localTime / length, time, follow);
 
     if (sampled && !opts.skipTick) {
       const look = (tt) => gazeFor(action, Math.max(0, tt));

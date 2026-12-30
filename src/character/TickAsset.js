@@ -162,13 +162,15 @@ export function tickFromTemplate(template) {
 
   // Chest pause bars: white meshes directly under the spine. Their shared
   // material (also used by sclera/shoes) is cloned so only the bars glow.
-  const glowColor = new Color('#39E6FF');
+  const glowColor = new Color('#18C8E8');
+  const glowTint = new Color('#0B6F8A');
   const barMaterials = [];
   body.children.forEach((c) => {
     if (c.isMesh && c.material.color && c.material.color.r > 0.9 && c.material.color.g > 0.9 && c.position.z > 100) {
       c.material = c.material.clone();
       c.material.emissive = glowColor.clone();
       c.material.emissiveIntensity = 0;
+      c.material.userData.baseColor = c.material.color.clone();
       barMaterials.push(c.material);
     }
   });
@@ -176,7 +178,8 @@ export function tickFromTemplate(template) {
     map: makeGlowTexture(), transparent: true, depthWrite: false, blending: AdditiveBlending, opacity: 0,
   }));
   glowSprite.position.set(0, 226, 140);
-  glowSprite.scale.set(330, 330, 1);
+  glowSprite.scale.set(420, 420, 1);
+  glowSprite.renderOrder = 5;
   glowSprite.visible = false;
   glowSprite.castShadow = false;
   body.add(glowSprite);
@@ -263,9 +266,12 @@ export function tickFromTemplate(template) {
 
     // Chest glow.
     const glow = clamp01(options.glow ?? 0);
-    for (const m of barMaterials) m.emissiveIntensity = 2.2 * glow;
+    for (const m of barMaterials) {
+      m.color.copy(m.userData.baseColor).lerp(glowTint, 0.75 * glow);
+      m.emissiveIntensity = 0.9 * glow;
+    }
     glowSprite.visible = glow > 0.01;
-    glowSprite.material.opacity = 0.85 * glow;
+    glowSprite.material.opacity = 0.7 * glow;
 
     const closure = max(ex.lid, blinkAt(t, options.blinks));
     const cut = 1 - 2 * closure;
@@ -366,5 +372,6 @@ export function tickFromTemplate(template) {
   }
 
   sample(0);
-  return { group, update, setEmotion, getEmotion: () => emotion, sample, groundSpeed, travel, handPosition, scale };
+  return { group, update, setEmotion, getEmotion: () => emotion, sample, groundSpeed, travel, handPosition, scale,
+    debug: () => ({ bars: barMaterials.length, glow: barMaterials[0]?.emissiveIntensity ?? null, lid: lidMaterial.userData.cut.value }) };
 }
