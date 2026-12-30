@@ -123,7 +123,12 @@
         let poseFrame;
         if (v2) {
           const { createEpisodeStage } = await import('../scene/episodeStage.js');
-          const stage = createEpisodeStage(data, { tick: addons.tick, width, height, renderer });
+          // Extra GLB rigs for episode actors (e.g. the play-symbol double).
+          const { tickFromTemplate, loadTickTemplate } = await import('../character/TickAsset.js');
+          const template = await loadTickTemplate('../../assets/characters/tick.glb');
+          const rigs = {};
+          for (const [name, spec] of Object.entries(data.rigs ?? {})) rigs[name] = tickFromTemplate(template, spec);
+          const stage = createEpisodeStage(data, { tick: addons.tick, rigs, width, height, renderer });
           poseFrame = (frame) => stage.renderFrame(frame);
           window.__stageDebug = () => stage.debug();
         } else {

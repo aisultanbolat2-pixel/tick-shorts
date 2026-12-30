@@ -204,10 +204,14 @@ function validateShots(data, optionalFields) {
 export const V2_LOCATIONS = Object.freeze(['school_street', 'ice_cream_stand', 'school_clock', 'basketball_court']);
 
 /** Expression presets in src/character/TickAsset.js (keep in sync). */
-export const TICK_EXPRESSION_NAMES = Object.freeze([...TICK_EMOTIONS, 'curious', 'smirk']);
+export const TICK_EXPRESSION_NAMES = Object.freeze([...TICK_EMOTIONS, 'curious', 'smirk', 'alarmed', 'cold', 'grin', 'dread']);
 
-export const V2_SHOT_FIELDS = Object.freeze(['camera', 'tick', 'effects', 'review', 'shadowFocus', 'shadowRadius', 'note']);
-const V2_EVENT_TYPES = Object.freeze(['timeFreeze']);
+/** NPC poses in src/library/npcs.js (keep in sync). */
+export const NPC_POSE_NAMES = Object.freeze(['idle', 'walk', 'run', 'reach', 'jump_shot', 'jump_pass', 'wave', 'surprised', 'talk', 'walk_wave', 'phone_show', 'phone_look', 'point']);
+
+export const V2_SHOT_FIELDS = Object.freeze(['camera', 'tick', 'effects', 'review', 'shadowFocus', 'shadowRadius', 'note', 'feed', 'look', 'recording']);
+const V2_EVENT_TYPES = Object.freeze(['timeFreeze', 'timeResume']);
+const SHOT_LOOKS = Object.freeze(['recording']);
 
 export function isEpisodeV2(data) {
   return data !== null && typeof data === 'object' && !Array.isArray(data) && data.version === 2;
@@ -215,6 +219,14 @@ export function isEpisodeV2(data) {
 
 function isVec3(v) {
   return Array.isArray(v) && v.length === 3 && v.every(isNumber);
+}
+
+function validateWindows(w, where) {
+  if (w === undefined) return [];
+  if (!Array.isArray(w) || !w.every((p) => Array.isArray(p) && p.length === 2 && p.every(isNumber) && p[0] < p[1])) {
+    return [`${where} must be [[from, to], ...] with from < to`];
+  }
+  return [];
 }
 
 export function validateEpisode(data) {
@@ -235,6 +247,7 @@ export function validateEpisode(data) {
     if (!V2_EVENT_TYPES.includes(ev.type)) errors.push(`events[${i}].type must be one of: ${V2_EVENT_TYPES.join(', ')}`);
     if (!isNumber(ev.time) || ev.time < 0 || ev.time > data.duration) errors.push(`events[${i}].time must be within the episode`);
   }
+  if (data.startFrozen !== undefined && typeof data.startFrozen !== 'boolean') errors.push('episode.startFrozen must be a boolean');
 
   const castIds = new Set();
   for (const [name, loc] of Object.entries(data.locations ?? {})) {
@@ -247,6 +260,43 @@ export function validateEpisode(data) {
       if (!!c.prop === !!c.npc) errors.push(`${where} needs exactly one of "prop" or "npc"`);
       if (c.position !== undefined && !isVec3(c.position)) errors.push(`${where}.position must be [x, y, z]`);
       if (c.attach && (!isNumber(c.attach.time) || c.attach.to !== 'tick.hand')) errors.push(`${where}.attach needs { to: "tick.hand", time }`);
+      errors.push(...validateWindows(c.visible, `${where}.visible`));
+      for (const [j, k] of (c.keys ?? []).entries()) {
+        if (!isNumber(k.t)) errors.push(`${where}.keys[${j}].t must be a number`);
+        if (k.pose !== undefined && !NPC_POSE_NAMES.includes(k.pose)) errors.push(`${where}.keys[${j}].pose "${k.pose}" is not one of: ${NPC_POSE_NAMES.join(', ')}`);
+      }
+      if (c.pose !== undefined && c.npc && !NPC_POSE_NAMES.includes(c.pose)) errors.push(`${where}.pose "${c.pose}" is not one of: ${NPC_POSE_NAMES.join(', ')}`);
+      if (c.path && (!Array.isArray(c.path.points) || c.path.points.length < 2)) errors.push(`${where}.path.points needs at least two [x, z] points`);
+    }
+  }
+  for (const [name, loc] of Object.entries(data.locations ?? {})) {
+    for (const [i, c] of (loc.cast ?? []).entries()) {
+      if (c.holdBy && !castIds.has(c.holdBy.id)) errors.push(`locations.${name}.cast[${i}].holdBy.id "${c.holdBy.id}" is not a cast id`);
+    }
+  }
+
+  // Episode-level actors on GLB rigs.
+  const rigNames = new Set(['tick', ...Object.keys(data.rigs ?? {})]);
+  const actorIds = new Set();
+  for (const [i, a] of (data.actors ?? []).entries()) {
+    const where = `actors[${i}]`;
+    if (!isString(a.id) || !a.id) errors.push(`${where}.id must be a non-empty string`);
+    else if (actorIds.has(a.id) || castIds.has(a.id)) errors.push(`${where}.id "${a.id}" is duplicated`);
+    else actorIds.add(a.id);
+    if (!rigNames.has(a.rig ?? 'tick')) errors.push(`${where}.rig "${a.rig}" is not "tick" or a key of episode.rigs`);
+    if (a.location !== undefined && !V2_LOCATIONS.includes(a.location)) errors.push(`${where}.location "${a.location}" is not one of: ${V2_LOCATIONS.join(', ')}`);
+    if (a.position !== undefined && !isVec3(a.position)) errors.push(`${where}.position must be [x, y, z]`);
+    if (a.emotion !== undefined && !TICK_EMOTIONS.includes(a.emotion)) errors.push(`${where}.emotion must be one of: ${TICK_EMOTIONS.join(', ')}`);
+    errors.push(...validateWindows(a.visible, `${where}.visible`));
+    for (const [j, k] of (a.keys ?? []).entries()) {
+      const kw = `${where}.keys[${j}]`;
+      if (!isNumber(k.t)) errors.push(`${kw}.t must be a number`);
+      if (k.action !== undefined && !TICK_ACTIONS.includes(k.action)) errors.push(`${kw}.action "${k.action}" is not one of: ${TICK_ACTIONS.join(', ')}`);
+      if (k.expression !== undefined && !TICK_EXPRESSION_NAMES.includes(k.expression)) errors.push(`${kw}.expression "${k.expression}" is not one of: ${TICK_EXPRESSION_NAMES.join(', ')}`);
+      if (k.position !== undefined && !isVec3(k.position)) errors.push(`${kw}.position must be [x, y, z]`);
+    }
+    for (const [j, p] of (a.paths ?? []).entries()) {
+      if (!isNumber(p.from) || !Array.isArray(p.points) || p.points.length < 2) errors.push(`${where}.paths[${j}] needs { from, points: [[x, z], ...] }`);
     }
   }
 
@@ -278,7 +328,16 @@ export function validateEpisode(data) {
     }
     for (const [j, fx] of (shot.effects ?? []).entries()) {
       if (fx.type !== 'sparkle') errors.push(`${where}.effects[${j}].type must be "sparkle"`);
-      if (fx.target !== undefined && !castIds.has(fx.target)) errors.push(`${where}.effects[${j}].target "${fx.target}" is not a cast id`);
+      if (fx.target !== undefined && !castIds.has(fx.target) && !actorIds.has(fx.target)) errors.push(`${where}.effects[${j}].target "${fx.target}" is not a cast or actor id`);
+    }
+    if (shot.look !== undefined && !SHOT_LOOKS.includes(shot.look)) errors.push(`${where}.look must be one of: ${SHOT_LOOKS.join(', ')}`);
+    if (shot.feed !== undefined) {
+      if (!isNumber(shot.feed.time)) errors.push(`${where}.feed.time must be a number`);
+      else if (shot.feed.time >= shot.startTime && shot.feed.time < shot.endTime) errors.push(`${where}.feed.time must point outside its own shot`);
+      if (!castIds.has(shot.feed.target)) errors.push(`${where}.feed.target "${shot.feed.target}" is not a cast id`);
+    }
+    if (isString(shot.camera?.relativeTo) && shot.camera.relativeTo !== 'tick' && !actorIds.has(shot.camera.relativeTo)) {
+      errors.push(`${where}.camera.relativeTo "${shot.camera.relativeTo}" is not "tick" or an actor id`);
     }
   });
 

@@ -7,75 +7,35 @@
  * This module only interprets that data; nothing here is episode-specific.
  *
  * Every frame is a pure function of absolute time t:
- *   world clock    = t, or the freeze time once a timeFreeze event fired
+ *   world clock    stops at timeFreeze events and runs again at timeResume
+ *                  events (episode.startFrozen starts the episode frozen)
  *   cast & props   evaluated on the world clock (so they freeze), unless
  *                  clock: "real" or they are attached to Tick
- *   Tick           always on real time (he can still move)
- *   camera         keyframes in absolute time, optionally relative to Tick
+ *   Tick rigs      on real time (a "freezeAt" actor keeps his body still
+ *                  from then on; only his eyes stay live)
+ *   camera         keyframes in absolute time, optionally relative to an actor
+ *
+ * Two ways to put Tick on screen:
+ *   shot.tick         per-shot performance (ep_02 style)
+ *   episode.actors    episode-level performances on a rig ("tick", "twin", ...)
+ *                     that every shot in the same location sees, so the same
+ *                     action can be covered from several cameras.
  */
 import * as THREE from 'three';
 import { createKit, PALETTE } from '../library/materials.js';
 import { createLighting } from '../library/lighting.js';
-import { createScreenPulse, createSparkle, timeFreezeState } from '../library/effects.js';
+import { createScreenPulse, createSparkle, createRecordingLook } from '../library/effects.js';
 import * as PROPS from '../library/props.js';
 import { createNPC } from '../library/npcs.js';
 import { buildLocation } from '../locations/index.js';
 import { TICK_EXPRESSIONS, blendExpression } from '../character/TickAsset.js';
 
-const DEG = Math.PI / 180;
+import {
+  DEG, EASES, numberAt, stringAt, blendedString, keysWith, expandKeys, inWindows, makePath, pointOnPath,
+  headingOnPath, lerpAngle, createWorldClock, cameraAt,
+} from './tracks.js';
 
-// ---------------------------------------------------------------------------
-// Keyframe tracks
-// ---------------------------------------------------------------------------
-
-export const EASES = {
-  linear: (u) => u,
-  inOut: (u) => u * u * (3 - 2 * u),
-  in: (u) => u * u * u,
-  out: (u) => 1 - (1 - u) ** 3,
-  hold: () => 0,
-};
-
-function ease(name) {
-  return EASES[name ?? 'inOut'] ?? EASES.inOut;
-}
-
-/** Keys that define `field`, in time order. */
-function keysWith(keys, field) {
-  return keys.filter((k) => k[field] !== undefined);
-}
-
-/** Interpolated number at time t; holds the first/last value outside the keys. */
-export function numberAt(keys, field, t, fallback) {
-  const ks = keysWith(keys, field);
-  if (!ks.length) return fallback;
-  if (t <= ks[0].t) return ks[0][field];
-  for (let i = 1; i < ks.length; i += 1) {
-    if (t < ks[i].t) {
-      const a = ks[i - 1];
-      const b = ks[i];
-      const u = ease(b.ease)((t - a.t) / Math.max(1e-6, b.t - a.t));
-      return a[field] + (b[field] - a[field]) * u;
-    }
-  }
-  return ks[ks.length - 1][field];
-}
-
-/** Last value of a string field at or before t. */
-export function stringAt(keys, field, t, fallback) {
-  let value = fallback;
-  let time = -Infinity;
-  for (const k of keysWith(keys, field)) {
-    if (k.t <= t + 1e-9) {
-      value = k[field];
-      time = k.t;
-    }
-  }
-  return { value, time };
-}
-
-const lerp = (a, b, u) => a + (b - a) * u;
-const lerp3 = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
+export { EASES, numberAt, stringAt, createWorldClock, cameraAt } from './tracks.js';
 
 function resolveColor(v) {
   return typeof v === 'string' && PALETTE[v] ? PALETTE[v] : v;
@@ -85,57 +45,6 @@ function resolveOptions(options = {}) {
   const out = {};
   for (const [k, v] of Object.entries(options)) out[k] = resolveColor(v);
   return out;
-}
-
-// ---------------------------------------------------------------------------
-// Camera
-// ---------------------------------------------------------------------------
-
-function keyPosition(k) {
-  if (k.orbit) {
-    const { center, radius, angle, height } = k.orbit;
-    return [center[0] + Math.sin(angle * DEG) * radius, center[1] + height, center[2] + Math.cos(angle * DEG) * radius];
-  }
-  return k.position;
-}
-
-/** Camera pose for a shot camera spec at time t. */
-export function cameraAt(spec, t) {
-  const keys = spec.keys;
-  let a = keys[0];
-  let b = keys[0];
-  let u = 0;
-  if (t > keys[0].t) {
-    b = keys[keys.length - 1];
-    a = b;
-    for (let i = 1; i < keys.length; i += 1) {
-      if (t < keys[i].t) {
-        a = keys[i - 1];
-        b = keys[i];
-        u = ease(b.ease ?? spec.ease)((t - a.t) / Math.max(1e-6, b.t - a.t));
-        break;
-      }
-    }
-  }
-  let position;
-  if (a.orbit && b.orbit) {
-    position = keyPosition({
-      orbit: {
-        center: lerp3(a.orbit.center, b.orbit.center, u),
-        radius: lerp(a.orbit.radius, b.orbit.radius, u),
-        angle: lerp(a.orbit.angle, b.orbit.angle, u),
-        height: lerp(a.orbit.height, b.orbit.height, u),
-      },
-    });
-  } else {
-    position = lerp3(keyPosition(a), keyPosition(b), u);
-  }
-  return {
-    position,
-    target: lerp3(a.target, b.target, u),
-    fov: lerp(a.fov ?? 40, b.fov ?? 40, u),
-    roll: lerp(a.roll ?? 0, b.roll ?? 0, u),
-  };
 }
 
 // ---------------------------------------------------------------------------
@@ -157,6 +66,7 @@ const PROP_BUILDERS = {
   mailbox: PROPS.mailbox,
   lampPost: PROPS.lampPost,
   streetSign: PROPS.streetSign,
+  phone: PROPS.phone,
 };
 
 function buildEntity(kit, def) {
@@ -181,7 +91,12 @@ function buildEntity(kit, def) {
   object.position.copy(base);
   object.userData.baseY = base.y;
   const shadow = def.groundShadow ? PROPS.contactShadow(kit, def.groundShadow, def.groundShadowStrength ?? 0.42) : null;
-  return { def, object, npc, base, heading, shadow, materials: collectMaterials(object) };
+  const keys = expandKeys(def.keys ?? []);
+  // Walks: "path" (one) or "paths" (several, by start time) at a constant speed.
+  const walks = [...(def.paths ?? []), ...(def.path ? [def.path] : [])]
+    .map((p) => ({ from: p.from ?? 0, speed: p.speed ?? 1.6, ...makePath(p.points) }))
+    .sort((a, b) => a.from - b.from);
+  return { def, object, npc, base, heading, shadow, keys, walks, materials: collectMaterials(object) };
 }
 
 function collectMaterials(object) {
@@ -196,10 +111,12 @@ function collectMaterials(object) {
 
 /**
  * @param {object} episode  Parsed version-2 storyboard.
- * @param {{ tick, width, height, renderer }} options  tick = GLB controller.
+ * @param {{ tick, rigs, width, height, renderer }} options  tick = GLB hero
+ *        controller; rigs = { name: controller } for episode.actors (the hero
+ *        is always available as rigs.tick).
  * @returns {{ scene, camera, renderFrame(frame), info }}
  */
-export function createEpisodeStage(episode, { tick, width, height, renderer }) {
+export function createEpisodeStage(episode, { tick, rigs: extraRigs = {}, width, height, renderer }) {
   const fps = episode.fps ?? 30;
   const kit = createKit();
   const scene = new THREE.Scene();
@@ -210,8 +127,9 @@ export function createEpisodeStage(episode, { tick, width, height, renderer }) {
 
   const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 900);
   scene.add(camera);
-  const pulse = createScreenPulse(camera, episode.events?.find((e) => e.type === 'timeFreeze')?.pulse);
-  const freezeEvent = episode.events?.find((e) => e.type === 'timeFreeze') ?? null;
+  const events = episode.events ?? [];
+  const clock = createWorldClock(events, !!episode.startFrozen);
+  const pulses = events.filter((e) => e.pulse !== false && (e.pulse || e.type === 'timeFreeze')).map((e) => ({ event: e, fx: createScreenPulse(camera, e.pulse) }));
 
   // Locations and their cast, built once.
   const locations = {};
@@ -229,11 +147,43 @@ export function createEpisodeStage(episode, { tick, width, height, renderer }) {
     }
     locations[name] = { ...loc, cast };
   }
+  // Props held by an NPC ride on its arm pivot (the hand centre is (0,-1.72,0)).
+  for (const e of Object.values(castById)) {
+    const h = e.def.holdBy;
+    if (!h) continue;
+    const holder = castById[h.id];
+    if (!holder?.npc) throw new Error(`holdBy: ${e.def.id} needs an NPC "${h.id}"`);
+    const arm = holder.npc.hand(h.hand ?? 'R');
+    arm.add(e.object);
+    const s = 1 / holder.npc.scale;
+    e.object.scale.setScalar((e.def.scale ?? 1) * s);
+    const o = h.offset ?? [0, -1.9, 0.3];
+    e.object.position.set(o[0], o[1], o[2]);
+    const r = h.rotation ?? [90, 0, 0];
+    e.object.rotation.set(r[0] * DEG, r[1] * DEG, r[2] * DEG);
+    e.held = true;
+  }
 
-  // Tick + his contact shadow.
-  scene.add(tick.group);
-  const tickShadow = PROPS.contactShadow(kit, 1.5, 0.5);
-  scene.add(tickShadow);
+  // Rigs (GLB Tick controllers) + their contact shadows.
+  const rigs = { tick, ...extraRigs };
+  const rigShadows = {};
+  for (const [name, rig] of Object.entries(rigs)) {
+    if (!rig) continue;
+    scene.add(rig.group);
+    rigShadows[name] = PROPS.contactShadow(kit, 1.5, 0.5);
+    scene.add(rigShadows[name]);
+  }
+  const actors = (episode.actors ?? []).map((a) => {
+    if (!rigs[a.rig ?? 'tick']) throw new Error(`Actor ${a.id}: unknown rig "${a.rig}"`);
+    return {
+      def: a,
+      rig: rigs[a.rig ?? 'tick'],
+      rigName: a.rig ?? 'tick',
+      keys: expandKeys(a.keys ?? []),
+      paths: (a.paths ?? []).map((p) => ({ from: p.from, ...makePath(p.points) })).sort((x, y) => x.from - y.from),
+    };
+  });
+  const actorById = Object.fromEntries(actors.map((a) => [a.def.id, a]));
 
   const sparkles = {};
   for (const shot of episode.shots) {
@@ -245,8 +195,20 @@ export function createEpisodeStage(episode, { tick, width, height, renderer }) {
     }
   }
 
+  // Live screens: a shot can show another moment of the episode on a prop's
+  // screen (e.g. a phone playing a recording), rendered into a texture.
+  const needsFeed = episode.shots.some((s) => s.feed);
+  const needsRecording = episode.shots.some((s) => s.look === 'recording');
+  const feedW = 288;
+  const feedH = 512;
+  const feedTarget = needsFeed ? new THREE.WebGLRenderTarget(feedW, feedH, { type: THREE.HalfFloatType }) : null;
+  const feedCamera = new THREE.PerspectiveCamera(40, feedW / feedH, 0.1, 900);
+  const recordingMain = needsRecording ? createRecordingLook(renderer, width, height) : null;
+  const recordingFeed = needsFeed ? createRecordingLook(renderer, feedW, feedH) : null;
+  const feedPlain = needsFeed ? new THREE.WebGLRenderTarget(feedW, feedH, { type: THREE.HalfFloatType, samples: 4 }) : null;
+  let feedTime = null;
+
   const tmp = new THREE.Vector3();
-  const tmp2 = new THREE.Vector3();
   const frozenTint = new THREE.Color('#BFDDEB');
   const white = new THREE.Color('#FFFFFF');
 
@@ -255,7 +217,67 @@ export function createEpisodeStage(episode, { tick, width, height, renderer }) {
     return episode.shots[episode.shots.length - 1];
   }
 
-  /** Tick's state for a shot at time t (pure). */
+  /** Shared channel evaluation for a Tick performance (pure). */
+  function performanceOptions(keys, t, tb, fallbackAction, emotion, blinks) {
+    const action = stringAt(keys, 'action', tb, fallbackAction);
+    const exKeys = keysWith(keys, 'expression').filter((k) => k.t <= tb + 1e-9);
+    const fallback = TICK_EXPRESSIONS[emotion] ?? TICK_EXPRESSIONS.neutral;
+    let expression = fallback;
+    if (exKeys.length) {
+      const cur = exKeys[exKeys.length - 1];
+      const prev = exKeys.length > 1 ? exKeys[exKeys.length - 2].expression : fallback;
+      const w = Math.min(1, Math.max(0, (tb - cur.t) / (cur.blend ?? 0.25)));
+      expression = blendExpression(prev, cur.expression, EASES.inOut(w));
+    }
+    // Eyes run on live time; the head follows the body clock.
+    const lookX = numberAt(keys, 'lookX', t, 0);
+    const lookY = numberAt(keys, 'lookY', t, 0);
+    const poseWeight = numberAt(keys, 'poseWeight', tb, 0);
+    const pose = {};
+    if (poseWeight > 0) {
+      for (const ch of ['armRX', 'armRZ', 'armLX', 'armLZ', 'elbowR', 'elbowL']) {
+        const chKeys = keys.filter((k) => k.pose && k.pose[ch] !== undefined).map((k) => ({ t: k.t, ease: k.ease, v: k.pose[ch] }));
+        if (chKeys.length) pose[ch] = { v: numberAt(chKeys, 'v', tb, 0), w: poseWeight };
+      }
+    }
+    const ik = {};
+    for (const side of ['L', 'R']) {
+      const w = numberAt(keys, `ik${side}`, tb, 0);
+      if (w > 0) {
+        ik[side] = {
+          w,
+          target: stringAt(keys, `ik${side}Target`, tb, 'chest').value,
+          from: stringAt(keys, `ik${side}From`, tb, undefined).value,
+          press: numberAt(keys, `ik${side}Press`, tb, 1),
+        };
+      }
+    }
+    return {
+      action: action.value,
+      actionTime: Math.max(0, tb - Math.max(action.time, 0)),
+      actionStart: action.time,
+      moveAmount: numberAt(keys, 'moveAmount', tb, 1),
+      emotion,
+      expression,
+      lookX,
+      lookY,
+      headX: 0.85 * numberAt(keys, 'lookX', tb - 0.12, 0) + numberAt(keys, 'headX', tb, 0),
+      headY: 0.6 * numberAt(keys, 'lookY', tb - 0.1, 0) + numberAt(keys, 'headY', tb, 0),
+      headXLag: 0.85 * numberAt(keys, 'lookX', tb - 0.3, 0) + numberAt(keys, 'headX', tb - 0.18, 0),
+      glow: numberAt(keys, 'glow', tb, 0),
+      sit: numberAt(keys, 'sit', tb, 0),
+      pupilScale: numberAt(keys, 'pupilScale', t, 1),
+      bodyTime: tb < t ? tb : undefined,
+      blinks,
+      pose: {
+        armRX: pose.armRX, armRZ: pose.armRZ, armLX: pose.armLX, armLZ: pose.armLZ,
+        elbowR: pose.elbowR, elbowL: pose.elbowL,
+      },
+      ik,
+    };
+  }
+
+  /** Tick's state for a legacy per-shot performance at time t (pure). */
   function tickStateAt(shot, t) {
     const def = shot.tick;
     if (!def || def.visible === false) return null;
@@ -274,69 +296,135 @@ export function createEpisodeStage(episode, { tick, width, height, renderer }) {
     const heading = (def.heading ?? 0) * DEG;
     const p = def.position ?? [0, 0, 0];
     const position = [p[0] + Math.sin(heading) * distance, p[1] ?? 0, p[2] + Math.cos(heading) * distance];
+    const options = performanceOptions(keys, t, t, shot.tickAction, shot.tickEmotion, def.blinks);
+    options.actionTime = Math.max(0, t - Math.max(options.actionStart, shot.startTime));
+    delete options.actionStart;
+    delete options.bodyTime;
+    return { position, heading, options };
+  }
 
-    const action = stringAt(keys, 'action', t, shot.tickAction);
-    // Expression: blend from the previous expression key to the current one.
-    const exKeys = keysWith(keys, 'expression').filter((k) => k.t <= t + 1e-9);
-    const fallback = TICK_EXPRESSIONS[shot.tickEmotion];
-    let expression = fallback;
-    if (exKeys.length) {
-      const cur = exKeys[exKeys.length - 1];
-      const prev = exKeys.length > 1 ? exKeys[exKeys.length - 2].expression : fallback;
-      const w = Math.min(1, Math.max(0, (t - cur.t) / (cur.blend ?? 0.25)));
-      expression = blendExpression(prev, cur.expression, EASES.inOut(w));
-    }
-    const lookX = (time) => numberAt(keys, 'lookX', time, 0);
-    const lookY = (time) => numberAt(keys, 'lookY', time, 0);
-    const poseWeight = numberAt(keys, 'poseWeight', t, 0);
-    const pose = {};
-    if (poseWeight > 0) {
-      for (const ch of ['armRX', 'armRZ', 'armLX', 'armLZ', 'elbowR', 'elbowL']) {
-        const chKeys = keys.filter((k) => k.pose && k.pose[ch] !== undefined).map((k) => ({ t: k.t, ease: k.ease, v: k.pose[ch] }));
-        if (chKeys.length) pose[ch] = { v: numberAt(chKeys, 'v', t, 0), w: poseWeight };
+  /** An episode-level actor's state at time t (pure), or null if not on set. */
+  function actorStateAt(actor, t, location) {
+    const def = actor.def;
+    if ((def.location ?? location) !== location || !inWindows(def.visible, t)) return null;
+    const keys = actor.keys;
+    const tb = def.freezeAt !== undefined && t > def.freezeAt ? def.freezeAt : t;
+    const blinks = def.blinks ?? (tb < t ? [] : undefined);
+    const options = performanceOptions(keys, t, tb, 'idle', def.emotion ?? 'neutral', blinks);
+    delete options.actionStart;
+    if (def.seatHeight !== undefined) options.seatHeight = def.seatHeight;
+
+    // Position: latest path that has started, unless a later position key wins.
+    let heading = (def.heading ?? 0) * DEG;
+    let position = def.position ?? [0, 0, 0];
+    const path = [...actor.paths].reverse().find((p) => p.from <= tb + 1e-9);
+    const posKeys = keysWith(keys, 'px');
+    const lastPosKey = [...posKeys].reverse().find((k) => k.t <= tb + 1e-9);
+    if (path && !(lastPosKey && lastPosKey.t > path.from)) {
+      let d = 0;
+      const steps = Math.ceil((tb - path.from) * 240);
+      const h = steps > 0 ? (tb - path.from) / steps : 0;
+      for (let i = 0; i < steps && d < path.length; i += 1) {
+        const tm = path.from + (i + 0.5) * h;
+        const fade = Math.min(1, Math.max(0, (path.length - d) / 0.5 + 0.08));
+        d += actor.rig.groundSpeed(tm, {
+          action: stringAt(keys, 'action', tm, 'idle').value, moveAmount: numberAt(keys, 'moveAmount', tm, 1) * fade,
+        }) * h;
       }
+      const remaining = path.length - d;
+      options.moveAmount *= Math.min(1, Math.max(0, remaining / 0.5));
+      const [x, z] = pointOnPath(path, d);
+      position = [x, def.position?.[1] ?? 0, z];
+      heading = headingOnPath(path, d);
+    } else if (posKeys.length) {
+      position = [numberAt(keys, 'px', tb, position[0]), numberAt(keys, 'py', tb, position[1] ?? 0), numberAt(keys, 'pz', tb, position[2])];
     }
+    const hKeys = keysWith(keys, 'heading');
+    if (hKeys.length && hKeys[0].t <= tb + 1e-9 && (!path || hKeys.some((k) => k.t >= path.from && k.t <= tb + 1e-9))) {
+      heading = numberAt(keys, 'heading', tb, 0) * DEG;
+    }
+    return { position, heading, options };
+  }
+
+  function npcPoseAt(e, wt, t) {
+    const { def, keys } = e;
+    const kt = def.clock === 'real' ? t : wt;
+    const pb = blendedString(keys, 'pose', kt, def.pose ?? 'idle', 0.3);
+    const mood = stringAt(keys, 'mood', kt, def.mood ?? 'neutral').value;
+    let moodNow = mood;
+    if (mood === 'talk') moodNow = Math.floor(kt * 7.5) % 2 ? 'talk' : 'happy';
+    for (const b of def.blinks ?? []) if (kt >= b && kt < b + 0.14) moodNow = 'blink';
     return {
-      position,
-      heading,
-      options: {
-        action: action.value,
-        actionTime: Math.max(0, t - Math.max(action.time, shot.startTime)),
-        moveAmount: amountAt(t),
-        emotion: shot.tickEmotion,
-        expression,
-        lookX: lookX(t),
-        lookY: lookY(t),
-        headX: 0.85 * lookX(t - 0.12),
-        headY: 0.6 * lookY(t - 0.1),
-        headXLag: 0.85 * lookX(t - 0.3),
-        glow: numberAt(keys, 'glow', t, 0),
-        blinks: def.blinks,
-        pose: {
-          armRX: pose.armRX, armRZ: pose.armRZ, armLX: pose.armLX, armLZ: pose.armLZ,
-          elbowR: pose.elbowR, elbowL: pose.elbowL,
-        },
-      },
+      a: pb.a, b: pb.b, k: pb.k, mood: moodNow,
+      headYaw: numberAt(keys, 'headYaw', kt, def.headYaw ?? 0) * DEG,
+      headPitch: numberAt(keys, 'headPitch', kt, 0) * DEG,
+      lean: numberAt(keys, 'lean', kt, def.lean ?? 0),
     };
   }
 
   function updateEntity(e, t, worldTime, tickHand) {
     const { def, object, npc, base, heading } = e;
     const wt = def.clock === 'real' ? t : worldTime;
+    object.visible = inWindows(def.visible, t);
+    if (e.shadow) e.shadow.visible = object.visible;
+    if (!object.visible) return;
+    if (e.held) {
+      if (object.userData.setUI) object.userData.setUI(stringAt(e.keys, 'ui', wt, def.ui ?? 'none').value);
+      return;
+    }
     const motion = def.motion ?? {};
     let distance = 0;
-    if (motion.type === 'linear') {
+    let walking = false;
+    let yaw = heading;
+    const walk = e.walks.length ? ([...e.walks].reverse().find((w) => w.from <= wt + 1e-9) ?? null) : null;
+    if (walk) {
+      distance = Math.min(walk.length, (wt - walk.from) * walk.speed);
+      walking = distance < walk.length - 1e-6;
+      const [x, z] = pointOnPath(walk, distance);
+      object.position.set(x, base.y, z);
+      yaw = headingOnPath(walk, distance, 0.4);
+    } else if (e.walks.length) {
+      const [x, z] = pointOnPath(e.walks[0], 0);
+      object.position.set(x, base.y, z);
+    } else if (motion.type === 'linear') {
       const v = motion.velocity;
       object.position.set(base.x + v[0] * wt, base.y + v[1] * wt, base.z + v[2] * wt);
       distance = Math.hypot(v[0], v[2]) * wt;
     } else if (motion.type === 'walk') {
       distance = (motion.speed ?? 1.5) * wt;
       object.position.set(base.x + Math.sin(heading) * distance, base.y, base.z + Math.cos(heading) * distance);
+    } else if (keysWith(e.keys, 'px').length) {
+      object.position.set(numberAt(e.keys, 'px', wt, base.x), numberAt(e.keys, 'py', wt, base.y), numberAt(e.keys, 'pz', wt, base.z));
     }
+    // Heading keys win once one has passed since the current walk started.
+    const hk = keysWith(e.keys, 'heading');
+    const lastHk = [...hk].reverse().find((k) => k.t <= wt + 1e-9);
+    if (lastHk && !walking && (!walk || lastHk.t >= walk.from)) yaw = numberAt(e.keys, 'heading', wt, 0) * DEG;
+    if (!def.rotation) object.rotation.y = yaw;
     if (npc) {
-      npc.pose(def.pose ?? (motion.type === 'walk' ? 'walk' : 'idle'), wt, {
-        phase: def.phase ?? 0, height: def.jumpHeight, mood: def.mood, lean: def.lean, headYaw: (def.headYaw ?? 0) * DEG,
-      });
+      object.userData.baseY = base.y;
+      if (e.walks.length) {
+        // Walk cycle follows the distance covered; settle into the keyed pose on arrival.
+        const cycle = (d) => d / (1.5 * npc.scale);
+        const st = npcPoseAt(e, wt, t);
+        const params = { phase: def.phase ?? 0, mood: st.mood, headYaw: st.headYaw, headPitch: st.headPitch, lean: st.lean };
+        const calm = (n) => (n === 'walk' || n === 'walk_wave' ? 'idle' : n);
+        if (walk && walking) {
+          npc.pose(st.b === 'walk_wave' ? 'walk_wave' : 'walk', cycle(distance), params);
+        } else {
+          const arrive = walk ? walk.from + walk.length / walk.speed : -Infinity;
+          const settle = walk ? EASES.inOut(Math.min(1, Math.max(0, (wt - arrive) / 0.3))) : 1;
+          if (settle < 1) npc.poseBlend('walk', calm(st.b), settle, wt, params, cycle(walk.length));
+          else npc.poseBlend(calm(st.a), calm(st.b), st.k, wt, params);
+        }
+      } else if (e.keys.length) {
+        const st = npcPoseAt(e, wt, t);
+        npc.poseBlend(st.a, st.b, st.k, wt, { phase: def.phase ?? 0, height: def.jumpHeight, mood: st.mood, lean: st.lean, headYaw: st.headYaw, headPitch: st.headPitch });
+      } else {
+        npc.pose(def.pose ?? (motion.type === 'walk' ? 'walk' : 'idle'), wt, {
+          phase: def.phase ?? 0, height: def.jumpHeight, mood: def.mood, lean: def.lean, headYaw: (def.headYaw ?? 0) * DEG,
+        });
+      }
     }
     if (object.userData.wheels) {
       for (const w of object.userData.wheels) w.rotation.z = -distance / object.userData.wheelRadius;
@@ -363,21 +451,26 @@ export function createEpisodeStage(episode, { tick, width, height, renderer }) {
   }
 
   let lastDebug = null;
-  function renderFrame(frame) {
-    const t = frame / fps;
+
+  /** Pose everything for time t (no rendering). Returns { shot, actorStates }. */
+  function poseAt(t) {
     const shot = shotAt(t);
-    const freeze = timeFreezeState(t, freezeEvent);
-    kit.setFreeze(freeze.grade);
-    lighting.setFreeze(freeze.grade);
+    const world = clock(t);
+    kit.setFreeze(world.grade);
+    lighting.setFreeze(world.grade);
 
     for (const [name, loc] of Object.entries(locations)) loc.group.visible = name === shot.location;
     const loc = locations[shot.location];
-    loc.update(freeze.worldTime);
+    loc.update(world.worldTime);
 
-    // Tick.
+    for (const [name, rig] of Object.entries(rigs)) {
+      if (!rig) continue;
+      rig.group.visible = false;
+      rigShadows[name].visible = false;
+    }
+
+    // Legacy per-shot Tick.
     const state = tickStateAt(shot, t);
-    tick.group.visible = !!state;
-    tickShadow.visible = !!state;
     let tickHand = null;
     const grab = loc.cast.find((e) => e.def.attach);
     let contact = null;
@@ -390,10 +483,13 @@ export function createEpisodeStage(episode, { tick, width, height, renderer }) {
       contact = tick.handPoint(shot.tick.hand ?? 'R', grab.def.attach.reach ?? 0.5, new THREE.Vector3());
     }
     if (state) {
+      tick.setPalmStar?.(shot.tick.palmStar ?? null);
+      tick.group.visible = true;
+      rigShadows.tick.visible = true;
       tick.group.position.set(...state.position);
       tick.group.rotation.y = state.heading;
       tick.sample(t, state.options);
-      tickShadow.position.set(state.position[0], state.position[1] + 0.02, state.position[2]);
+      rigShadows.tick.position.set(state.position[0], state.position[1] + 0.02, state.position[2]);
       tickHand = {
         heading: state.heading,
         contact,
@@ -401,9 +497,28 @@ export function createEpisodeStage(episode, { tick, width, height, renderer }) {
       };
     }
 
+    // Episode-level actors in this location.
+    const actorStates = {};
+    for (const actor of actors) {
+      const st = actorStateAt(actor, t, shot.location);
+      if (!st) continue;
+      if (actor.rig.group.visible) throw new Error(`Rig "${actor.rigName}" is used twice at t=${t.toFixed(2)} (actor ${actor.def.id})`);
+      actorStates[actor.def.id] = st;
+      const rig = actor.rig;
+      rig.setPalmStar?.(actor.def.palmStar ?? null);
+      rig.group.visible = true;
+      rig.group.position.set(...st.position);
+      rig.group.rotation.y = st.heading;
+      rig.sample(t, st.options);
+      const sh = rigShadows[actor.rigName];
+      sh.visible = true;
+      sh.position.set(st.position[0], 0.02, st.position[2]);
+      sh.scale.setScalar((st.options.sit ?? 0) > 0.5 ? 2.4 : 3);
+    }
+
     for (const e of loc.cast) {
-      e.frozenGrade = freeze.grade;
-      updateEntity(e, t, freeze.worldTime, tickHand);
+      e.frozenGrade = world.grade;
+      updateEntity(e, t, world.worldTime, tickHand);
     }
     // NPCs whose hand must sit next to another cast member (e.g. a frozen
     // player releasing a ball): shift the whole figure to meet it.
@@ -419,34 +534,49 @@ export function createEpisodeStage(episode, { tick, width, height, renderer }) {
 
     // Camera.
     const pose = cameraAt(shot.camera, t);
-    const anchor = shot.camera.relativeTo === 'tick' && state ? state.position : [0, 0, 0];
+    const rel = shot.camera.relativeTo;
+    let anchor = [0, 0, 0];
+    if (rel === 'tick' && state) anchor = state.position;
+    else if (rel && actorStates[rel]) anchor = actorStates[rel].position;
     const shake = shot.camera.shake ?? 0;
+    const sf = shot.camera.shakeFreq ?? 1;
     camera.fov = pose.fov;
     camera.position.set(
-      pose.position[0] + anchor[0] + shake * (Math.sin(t * 1.3) + 0.4 * Math.sin(t * 3.1 + 1)),
-      pose.position[1] + anchor[1] + shake * 0.7 * Math.sin(t * 1.7 + 0.5),
+      pose.position[0] + anchor[0] + shake * (Math.sin(t * 1.3 * sf) + 0.4 * Math.sin(t * 3.1 * sf + 1)),
+      pose.position[1] + anchor[1] + shake * 0.7 * Math.sin(t * 1.7 * sf + 0.5),
       pose.position[2] + anchor[2],
     );
     camera.up.set(0, 1, 0);
-    camera.lookAt(pose.target[0] + anchor[0], pose.target[1] + anchor[1], pose.target[2] + anchor[2]);
+    camera.lookAt(
+      pose.target[0] + anchor[0] + shake * 0.6 * Math.sin(t * 2.3 * sf + 2),
+      pose.target[1] + anchor[1] + shake * 0.5 * Math.sin(t * 2.9 * sf),
+      pose.target[2] + anchor[2],
+    );
     if (pose.roll) camera.rotateZ(pose.roll * DEG);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld(true);
 
     // Shadows follow the shot.
-    const focus = shot.shadowFocus ?? (state ? [state.position[0], 0, state.position[2]] : loc.focus);
+    const firstActor = Object.values(actorStates)[0];
+    const focus = shot.shadowFocus ?? (state ? [state.position[0], 0, state.position[2]] : firstActor ? [firstActor.position[0], 0, firstActor.position[2]] : loc.focus);
     lighting.focus(focus, shot.shadowRadius ?? loc.shadowRadius);
 
-    // Effects: the freeze pulse only plays inside the shot where it fires.
-    if (freezeEvent && shot.startTime <= freezeEvent.time && freezeEvent.time < shot.endTime) {
-      let center = [0, 0.1];
-      if (state) {
-        tmp.set(state.position[0], state.position[1] + 2.6, state.position[2]).project(camera);
-        center = [tmp.x, tmp.y];
+    // Effects: a pulse only plays inside the shot where its event fires.
+    for (const { event, fx } of pulses) {
+      if (shot.startTime <= event.time && event.time < shot.endTime) {
+        let center = [0, 0.1];
+        const origin = event.origin && actorById[event.origin] && actorStates[event.origin] ? actorById[event.origin] : null;
+        if (origin) {
+          origin.rig.chestPoint(tmp).project(camera);
+          center = [tmp.x, tmp.y];
+        } else if (state) {
+          tmp.set(state.position[0], state.position[1] + 2.6, state.position[2]).project(camera);
+          center = [tmp.x, tmp.y];
+        }
+        fx.set(t - event.time, center, width / height);
+      } else {
+        fx.set(-1);
       }
-      pulse.set(freeze.age, center, width / height);
-    } else {
-      pulse.set(-1);
     }
     for (const s of Object.values(sparkles)) s.set(0);
     for (const fx of shot.effects ?? []) {
@@ -457,16 +587,57 @@ export function createEpisodeStage(episode, { tick, width, height, renderer }) {
       if (age < 0 || age > dur) continue;
       const target = castById[fx.target];
       if (target) target.object.getWorldPosition(s.object.position);
+      else if (actorById[fx.target]) actorById[fx.target].rig.chestPoint(s.object.position);
+      if (fx.offset) s.object.position.add(tmp.set(...fx.offset));
       const k = Math.sin((age / dur) * Math.PI);
       s.set(k, (fx.size ?? 2) * (0.6 + 0.4 * k));
     }
-
-    renderer.render(scene, camera);
-    lastDebug = { t, shot: shot.location, tick: state ? tick.debug?.() : null };
+    lastDebug = { t, shot: shot.location, tick: state ? tick.debug?.() : null, actors: Object.fromEntries(Object.entries(actorStates).map(([k, v]) => [k, v.position.map((x) => +x.toFixed(2))])) };
     if (grab && tickHand) {
       const r = (v) => v.toArray().map((x) => +x.toFixed(2));
       lastDebug.grab = { ball: r(grab.object.position), contact: r(tickHand.contact) };
     }
+    return { shot };
+  }
+
+  function recordingInfo(shot, t, frame) {
+    const rec = shot.recording ?? {};
+    return { caption: rec.caption ?? 'YESTERDAY 7:59 AM', seconds: (rec.clockStart ?? 0) + (t - (rec.from ?? shot.startTime)), frame };
+  }
+
+  function renderFrame(frame) {
+    const t = frame / fps;
+    const shot = shotAt(t);
+    let screenProp = null;
+    if (shot.feed) {
+      // Render the source moment into the feed texture first.
+      const ts = shot.feed.time + (shot.feed.rate ?? 0) * (t - shot.startTime);
+      screenProp = castById[shot.feed.target];
+      if (feedTime !== ts) {
+        const src = poseAt(ts).shot;
+        feedCamera.copy(camera, false);
+        feedCamera.aspect = feedW / feedH;
+        feedCamera.updateProjectionMatrix();
+        if (src.look === 'recording') recordingFeed.render(scene, feedCamera, recordingInfo(src, ts, Math.round(ts * fps)), feedTarget);
+        else {
+          renderer.setRenderTarget(feedPlain);
+          renderer.clear();
+          renderer.render(scene, feedCamera);
+          renderer.setRenderTarget(null);
+        }
+        feedTime = ts;
+      }
+    }
+    poseAt(t);
+    for (const e of Object.values(castById)) {
+      const scr = e.object.userData.screen;
+      if (!scr) continue;
+      let map = scr.userData.defaultMap;
+      if (e === screenProp) map = shotAt(shot.feed.time).look === 'recording' ? feedTarget.texture : feedPlain.texture;
+      if (scr.map !== map) { scr.map = map; scr.needsUpdate = true; }
+    }
+    if (shot.look === 'recording') recordingMain.render(scene, camera, recordingInfo(shot, t, frame), null);
+    else renderer.render(scene, camera);
     return shot;
   }
 

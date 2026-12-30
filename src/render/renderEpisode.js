@@ -13,7 +13,9 @@
  *   npm run render:episode -- --episode ep_01 --mode preview
  *   npm run render:episode -- --episode ep_01 --mode final
  *   options: --duration <sec> (default: storyboard end), --procedural,
- *            --out <path> (default output/<ep>/<ep>_<mode>.mp4)
+ *            --out <path> (default output/<ep>/<ep>_<mode>.mp4),
+ *            --frames <a>-<b> render only frames a..b-1 (a shard; CI renders
+ *            shards in parallel and joins them with tools/concat.sh)
  *
  * Requires `npm install`, `npx playwright install chromium` and ffmpeg/ffprobe
  * on PATH (override with FFMPEG / FFPROBE env vars).
@@ -29,7 +31,7 @@ const FFMPEG = process.env.FFMPEG || 'ffmpeg';
 const FFPROBE = process.env.FFPROBE || 'ffprobe';
 
 function parseArgs(argv) {
-  const args = { episode: 'ep_01', mode: 'preview', hero: 'glb', duration: undefined, out: undefined };
+  const args = { episode: 'ep_01', mode: 'preview', hero: 'glb', duration: undefined, out: undefined, frames: null };
   for (let i = 0; i < argv.length; i += 1) {
     const [key, inline] = argv[i].split('=');
     const value = () => (inline !== undefined ? inline : argv[++i]);
@@ -38,7 +40,12 @@ function parseArgs(argv) {
     else if (key === '--duration') args.duration = Number.parseFloat(value());
     else if (key === '--out') args.out = value();
     else if (key === '--procedural') args.hero = 'procedural';
+    else if (key === '--frames') {
+      const [a, b] = value().split('-').map((n) => Number.parseInt(n, 10));
+      args.frames = { start: a, end: b };
+    }
   }
+  if (args.frames && !(args.frames.start >= 0 && args.frames.end > args.frames.start)) throw new Error('--frames must be <start>-<end> with end > start');
   if (!RENDER_MODES[args.mode]) throw new Error(`Unknown --mode ${args.mode} (use ${Object.keys(RENDER_MODES).join(' or ')})`);
   if (args.duration !== undefined && !(args.duration > 0)) throw new Error('--duration must be a positive number of seconds');
   return args;
@@ -103,7 +110,8 @@ function fmt(ms) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const mode = RENDER_MODES[args.mode];
-  const outPath = resolve(args.out ?? join(projectRoot, 'output', args.episode, `${args.episode}_${args.mode}.mp4`));
+  const suffix = args.frames ? `_part${String(args.frames.start).padStart(5, '0')}` : '';
+  const outPath = resolve(args.out ?? join(projectRoot, 'output', args.episode, `${args.episode}_${args.mode}${suffix}.mp4`));
   mkdirSync(dirname(outPath), { recursive: true });
 
   const t0 = Date.now();
@@ -125,15 +133,19 @@ async function main() {
 
     encoder = startEncoder(mode, outPath);
     const frameBytes = mode.width * mode.height * 4;
-    for (let i = 0; i < info.frameCount; i += 1) {
+    const first = args.frames ? args.frames.start : 0;
+    const last = args.frames ? Math.min(args.frames.end, info.frameCount) : info.frameCount;
+    const count = last - first;
+    for (let i = first; i < last; i += 1) {
       const b64 = await page.evaluate((n) => window.__stage.frameRGBA(n), i);
       const buffer = Buffer.from(b64, 'base64');
       if (buffer.length !== frameBytes) throw new Error(`Frame ${i}: got ${buffer.length} bytes, expected ${frameBytes}`);
       if (errors.length) throw new Error(`Page reported errors at frame ${i}:\n${errors.join('\n')}`);
       await encoder.write(buffer);
-      if ((i + 1) % 30 === 0 || i + 1 === info.frameCount) {
+      const done = i + 1 - first;
+      if (done % 30 === 0 || i + 1 === last) {
         const elapsed = Date.now() - tLoaded;
-        console.log(`  frame ${i + 1}/${info.frameCount}  ${fmt(elapsed)}  (${(elapsed / (i + 1)).toFixed(0)} ms/frame)`);
+        console.log(`  frame ${i + 1}/${info.frameCount}  ${fmt(elapsed)}  (${(elapsed / done).toFixed(0)} ms/frame)`);
       }
     }
     await encoder.finish();
@@ -141,10 +153,10 @@ async function main() {
     const tEncoded = Date.now();
 
     const facts = probe(outPath);
-    const expectedDuration = info.frameCount / info.fps;
+    const expectedDuration = count / info.fps;
     const problems = [];
     if (facts.width !== mode.width || facts.height !== mode.height) problems.push(`size ${facts.width}x${facts.height} != ${mode.width}x${mode.height}`);
-    if (facts.frames !== info.frameCount) problems.push(`frames ${facts.frames} != ${info.frameCount}`);
+    if (facts.frames !== count) problems.push(`frames ${facts.frames} != ${count}`);
     if (facts.frameRate !== `${mode.fps}/1`) problems.push(`frame rate ${facts.frameRate} != ${mode.fps}/1`);
     if (!(Math.abs(facts.duration - expectedDuration) <= 1 / info.fps)) problems.push(`duration ${facts.duration}s != ${expectedDuration}s`);
 

@@ -12,7 +12,7 @@
  */
 import {
   Group, Quaternion, Vector3, Mesh, CircleGeometry, PlaneGeometry, MeshStandardMaterial,
-  MeshBasicMaterial, Color, CanvasTexture, AdditiveBlending,
+  MeshBasicMaterial, Color, CanvasTexture, AdditiveBlending, Shape, ShapeGeometry, ExtrudeGeometry,
 } from 'three';
 import { loadGLB } from '../library/assets.js';
 
@@ -41,6 +41,11 @@ export const TICK_EXPRESSIONS = Object.freeze({
   // Extra acting presets (not storyboard tickEmotion values).
   curious: { browY: 6, browAsym: 5, browTilt: -0.1, browBase: 0.04, eyeScale: 1.03, lid: 0, smileX: 0.95, smileY: 0.85, smileTilt: 0, gasp: 0, gaspX: 1, gaspY: 1, headTilt: 0.05 },
   smirk: { browY: 2, browAsym: 8, browTilt: 0.1, browBase: 0.06, eyeScale: 1, lid: 0.16, smileX: 1.15, smileY: 1.5, smileTilt: 0.09, gasp: 0, gaspX: 1, gaspY: 1, headTilt: -0.07 },
+  // Part 2 acting presets.
+  alarmed: { browY: 10, browAsym: 1, browTilt: -0.34, browBase: 0.04, eyeScale: 1.08, lid: 0, smileX: 1, smileY: 1, smileTilt: 0, gasp: 1, gaspX: 0.95, gaspY: 0.9, headTilt: 0.04 },
+  cold: { browY: -1, browAsym: 3, browTilt: 0.14, browBase: 0.05, eyeScale: 1, lid: 0.3, smileX: 1.06, smileY: 1.05, smileTilt: 0.07, gasp: 0, gaspX: 1, gaspY: 1, headTilt: -0.05 },
+  grin: { browY: 5, browAsym: 0, browTilt: -0.04, browBase: 0.08, eyeScale: 1.02, lid: 0.12, smileX: 1.26, smileY: 1.55, smileTilt: 0, gasp: 0, gaspX: 1, gaspY: 1, headTilt: -0.06 },
+  dread: { browY: 7, browAsym: 0, browTilt: -0.4, browBase: 0.04, eyeScale: 1.04, lid: 0, smileX: 0.9, smileY: -0.55, smileTilt: 0, gasp: 0, gaspX: 1, gaspY: 1, headTilt: 0.02 },
 });
 
 /** Linear blend of two expressions (names or channel objects). */
@@ -101,6 +106,76 @@ export function blinkAt(t, blinks) {
   return c;
 }
 
+
+// ---------------------------------------------------------------------------
+// Arm IK (pure math in Spine-local model units, so it can be tested offline)
+// ---------------------------------------------------------------------------
+const SHOULDER = { x: 244, y: 358 };
+const UPPER_ARM = 155;
+/** Elbow-local distance to the flat end of the hand (the "palm" face). */
+export const PALM_TIP = 220;
+/** Elbow-local distance to the hand centre (IK end effector). */
+const HAND_CENTER = 177;
+/**
+ * Named IK targets for the hand centre in Spine-local units, written for the
+ * R arm (+X); the L arm mirrors x. The chest logo is at y 226, front z ~129:
+ * "chest" lays the hand on the logo with a natural elbow bend.
+ */
+export const IK_TARGETS = Object.freeze({
+  chest: [50, 226, 205],
+  chestHover: [85, 215, 262],
+});
+
+/** Spine-local position of the palm face for arm angles (Euler XYZ like three.js). */
+export function armTip(s, ax, az, ex, tip = PALM_TIP) {
+  const uy = -UPPER_ARM - tip * cos(ex);
+  const uz = -tip * sin(ex);
+  // Rz(az) then Rx(ax).
+  const x1 = -uy * sin(az);
+  const y1 = uy * cos(az);
+  const z1 = uz;
+  return [s * SHOULDER.x + x1, SHOULDER.y + y1 * cos(ax) - z1 * sin(ax), y1 * sin(ax) + z1 * cos(ax)];
+}
+
+/**
+ * Solve shoulder (ax, az) and elbow (ex) angles so the palm face reaches
+ * `target` (Spine-local). Damped least squares from a fixed start, so the
+ * result is deterministic. Returns { ax, az, ex, error }.
+ */
+export function solveArmIK(s, target, tip = HAND_CENTER) {
+  const lim = { ax: [-3.0, 0.9], az: s > 0 ? [-1.5, 0.9] : [-0.9, 1.5], ex: [-2.5, 0] };
+  let v = [-1.1, -0.35 * s, -1.5];
+  const f = (a) => { const p = armTip(s, a[0], a[1], a[2], tip); return [p[0] - target[0], p[1] - target[1], p[2] - target[2]]; };
+  const clampV = (a) => [
+    min(lim.ax[1], max(lim.ax[0], a[0])), min(lim.az[1], max(lim.az[0], a[1])), min(lim.ex[1], max(lim.ex[0], a[2])),
+  ];
+  let r = f(v);
+  for (let it = 0; it < 40; it += 1) {
+    const J = [0, 1, 2].map((k) => { const d = v.slice(); d[k] += 1e-4; const rk = f(d); return [0, 1, 2].map((i) => (rk[i] - r[i]) / 1e-4); });
+    // J[k][i] = d r_i / d v_k. Solve (JtJ + l I) dv = -Jt r.
+    const A = [0, 1, 2].map((a) => [0, 1, 2].map((b) => J[a].reduce((sum, _, i) => sum + J[a][i] * J[b][i], 0) + (a === b ? 400 : 0)));
+    const g = [0, 1, 2].map((a) => -J[a].reduce((sum, _, i) => sum + J[a][i] * r[i], 0));
+    const det = (m) => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+    const D = det(A);
+    const dv = [0, 1, 2].map((k) => det(A.map((row, i) => row.map((x, j) => (j === k ? g[i] : x)))) / D);
+    v = clampV([v[0] + dv[0], v[1] + dv[1], v[2] + dv[2]]);
+    r = f(v);
+    if (Math.hypot(...r) < 0.5) break;
+  }
+  return { ax: v[0], az: v[1], ex: v[2], error: Math.hypot(...r) };
+}
+
+function makeStarGeometry(outer, inner) {
+  const shape = new Shape();
+  for (let i = 0; i < 10; i += 1) {
+    const a = PI / 2 + (i * PI) / 5;
+    const r = i % 2 ? inner : outer;
+    if (i === 0) shape.moveTo(cos(a) * r, sin(a) * r); else shape.lineTo(cos(a) * r, sin(a) * r);
+  }
+  shape.closePath();
+  return new ShapeGeometry(shape);
+}
+
 /** Load the GLB once per page (cached) and return the 'Tick' node template. */
 export async function loadTickTemplate(url) {
   const gltf = await loadGLB(url);
@@ -141,7 +216,13 @@ function makeGlowTexture() {
   return new CanvasTexture(c);
 }
 
-export function tickFromTemplate(template) {
+/**
+ * @param template  'Tick' node from loadTickTemplate().
+ * @param options   { symbol: 'pause' | 'play' } - 'play' builds the story's
+ *                  double: same model, chest bars replaced by a play triangle
+ *                  on this clone only (the GLB and the hero stay untouched).
+ */
+export function tickFromTemplate(template, { symbol = 'pause' } = {}) {
   if (!template) throw Error('Missing Tick GLB template');
   const group = new Group();
   const model = template.clone(true);
@@ -167,6 +248,7 @@ export function tickFromTemplate(template) {
   const glowColor = new Color('#18C8E8');
   const glowTint = new Color('#0B6F8A');
   const barMaterials = [];
+  const bars = [];
   body.children.forEach((c) => {
     if (c.isMesh && c.material.color && c.material.color.r > 0.9 && c.material.color.g > 0.9 && c.position.z > 100) {
       c.material = c.material.clone();
@@ -174,8 +256,20 @@ export function tickFromTemplate(template) {
       c.material.emissiveIntensity = 0;
       c.material.userData.baseColor = c.material.color.clone();
       barMaterials.push(c.material);
+      bars.push(c);
     }
   });
+  if (symbol === 'play' && bars.length) {
+    // Play triangle the size of the two pause bars, same material and depth.
+    const tri = new Shape();
+    tri.moveTo(-40, 64); tri.lineTo(-40, -64); tri.lineTo(66, 0); tri.closePath();
+    const mesh = new Mesh(new ExtrudeGeometry(tri, { depth: 10, bevelEnabled: true, bevelThickness: 2, bevelSize: 4, bevelSegments: 2 }), bars[0].material);
+    mesh.position.set(4, 226, 119);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    body.add(mesh);
+    for (const b of bars) b.visible = false;
+  }
   const glowSprite = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({
     map: makeGlowTexture(), transparent: true, depthWrite: false, blending: AdditiveBlending, opacity: 0,
   }));
@@ -204,6 +298,24 @@ export function tickFromTemplate(template) {
       arm: f('Arm'), elbow: f('Elbow'),
     };
   });
+  // Story detail: a small blue star drawn on the flat end of a hand (palm).
+  const starGeo = makeStarGeometry(40, 17);
+  const starMat = new MeshStandardMaterial({ color: new Color('#1F6BFF'), emissive: new Color('#1F6BFF'), emissiveIntensity: 0.35, roughness: 0.6 });
+  const stars = {};
+  for (const l of limbs) {
+    const star = new Mesh(starGeo, starMat);
+    star.rotation.x = PI / 2; // face -Y (the flat end of the hand)
+    star.position.set(0, -PALM_TIP - 1.2, 1);
+    star.castShadow = false;
+    star.visible = false;
+    l.elbow.add(star);
+    stars[l.s < 0 ? 'L' : 'R'] = star;
+    l.pupilBase = l.pupil.scale.clone();
+  }
+  function setPalmStar(side) {
+    for (const [k, star] of Object.entries(stars)) star.visible = side === k || side === 'both';
+  }
+
   const point = new Vector3(), q = new Quaternion();
   let elapsed = 0, local = 0, emotion = 'neutral', last = { action: 'idle' };
 
@@ -218,7 +330,10 @@ export function tickFromTemplate(template) {
     return auto + (o.v - auto) * w;
   }
 
-  function draw(t, options, phaseTime) {
+  function draw(tLive, options, phaseTime) {
+    // A frozen body keeps every pose clock at bodyTime; only the eyes
+    // (pupils, scripted blinks) stay on live time.
+    const t = options.bodyTime ?? tLive;
     const action = options.action ?? 'idle';
     if (!motions.includes(action)) throw Error('Unknown Tick action ' + action);
     const ex = options.expression ?? TICK_EXPRESSIONS[emotion];
@@ -275,7 +390,21 @@ export function tickFromTemplate(template) {
     glowSprite.visible = glow > 0.01;
     glowSprite.material.opacity = 0.6 * glow;
 
-    const closure = max(ex.lid, blinkAt(t, options.blinks));
+    const closure = max(ex.lid, blinkAt(tLive, options.blinks));
+    const pupilScale = options.pupilScale ?? 1;
+    const sit = clamp01(options.sit ?? 0);
+    const ikAngles = {};
+    for (const side of ['L', 'R']) {
+      const ik = options.ik?.[side];
+      if (!ik || !(ik.w > 0)) continue;
+      const sx = side === 'L' ? -1 : 1;
+      const named = (v) => (typeof v === 'string' ? IK_TARGETS[v].map((c, i) => (i === 0 ? c * sx : c)) : v);
+      const tgt = named(ik.target);
+      const hover = ik.from ? named(ik.from) : tgt;
+      const k = clamp01(ik.press ?? 1);
+      const goal = [0, 1, 2].map((i) => hover[i] + (tgt[i] - hover[i]) * k);
+      ikAngles[side] = { ...solveArmIK(side === 'L' ? -1 : 1, goal), w: clamp01(ik.w) };
+    }
     const cut = 1 - 2 * closure;
     lidMaterial.userData.cut.value = cut;
     let lowest = Infinity;
@@ -290,6 +419,7 @@ export function tickFromTemplate(template) {
       lash.scale.set(31.5 * chord + 1.5, 2.6, 1);
       pupil.position.x = -6 * s + 9 * lookX;
       pupil.position.y = 5 * lookY;
+      pupil.scale.copy(limbs[s < 0 ? 0 : 1].pupilBase).multiplyScalar(pupilScale);
       brow.position.y = 30 + ex.browY + s * ex.browAsym + 3 * react;
       brow.rotation.z = ex.browTilt * s + ex.browBase;
 
@@ -302,22 +432,39 @@ export function tickFromTemplate(template) {
 
       const armX = -s * stride * sin(phase) * 0.9 - 0.06 - 0.18 * shockArms;
       const armZ = s * (0.138 + 0.012 * breath + 0.21 * shockArms + airborne * 0.94 + 0.12 * fear);
-      arm.rotation.set(overrideAngle(armX, pose['arm' + side + 'X']), 0, overrideAngle(armZ, pose['arm' + side + 'Z']));
+      let ax = overrideAngle(armX, pose['arm' + side + 'X']);
+      let az = overrideAngle(armZ, pose['arm' + side + 'Z']);
       const elbowX = -(running ? 0.74 : talk ? 0.32 + 0.14 * s * sin(t * 4.4) : 0.08 + 0.12 * stride);
-      elbow.rotation.x = overrideAngle(elbowX, pose['elbow' + side]);
+      let exv = overrideAngle(elbowX, pose['elbow' + side]);
+      const ik = ikAngles[side];
+      if (ik) {
+        ax += (ik.ax - ax) * ik.w;
+        az += (ik.az - az) * ik.w;
+        exv += (ik.ex - exv) * ik.w;
+      }
+      arm.rotation.set(ax, 0, az);
+      elbow.rotation.x = exv;
 
       leg.rotation.order = 'ZXY';
       leg.rotation.x = stride * s * sin(phase) + crouch * CROUCH_LEG - airborne * 0.44;
       // The swing leg (moving forward) bends; the stance leg stays straight so
       // the planted foot pushes the body forward.
       knee.rotation.x = stride * max(0, -s * cos(phase)) * (running ? 1.32 : 0.74) + crouch * CROUCH_KNEE + airborne * 0.68;
+      if (sit > 0) {
+        // Seated: thighs level, shins hanging (Tick is a kid on an adult bench).
+        leg.rotation.x += (-PI / 2 + 0.06 * s - leg.rotation.x) * sit;
+        knee.rotation.x += (1.36 - knee.rotation.x) * sit;
+      }
       q.copy(leg.quaternion).multiply(knee.quaternion).invert().multiply(rest);
       shoe.quaternion.copy(q);
       point.copy(footCenter);
       for (const j of [shoe, knee, leg]) point.applyQuaternion(j.quaternion).add(j.position);
       lowest = min(lowest, point.y);
     }
-    rig.position.y = -lowest + 205 * airborne;
+    const standY = -lowest + 205 * airborne;
+    // Thigh underside (hip pivot 533 minus half the thigh depth 104) on the seat.
+    const seatY = (options.seatHeight ?? 1.12) / scale - (533 - 104);
+    rig.position.y = standY + (seatY - standY) * sit;
   }
 
   function sample(t, options = {}) {
@@ -379,7 +526,13 @@ export function tickFromTemplate(template) {
     return get('Elbow' + side).localToWorld(target.set(0, -185 - reach / scale, 0));
   }
 
+  /** World position of the chest logo centre (for effects aimed at the symbol). */
+  function chestPoint(target = new Vector3()) {
+    group.updateMatrixWorld(true);
+    return body.localToWorld(target.set(0, 226, 135));
+  }
+
   sample(0);
-  return { group, handPoint, update, setEmotion, getEmotion: () => emotion, sample, groundSpeed, travel, handPosition, scale,
+  return { group, handPoint, chestPoint, update, setEmotion, getEmotion: () => emotion, sample, groundSpeed, travel, handPosition, scale, setPalmStar, symbol,
     debug: () => ({ bars: barMaterials.length, glow: barMaterials[0]?.emissiveIntensity ?? null, lid: lidMaterial.userData.cut.value }) };
 }

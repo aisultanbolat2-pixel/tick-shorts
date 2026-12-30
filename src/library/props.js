@@ -756,3 +756,78 @@ export function bird(kit, { color = P.babyBlue } = {}) {
   g.userData.flap(0.8);
   return g;
 }
+
+// ---------------------------------------------------------------------------
+// Handheld
+// ---------------------------------------------------------------------------
+
+/**
+ * Smartphone held upright, screen facing +Z, centred at the origin.
+ * userData.screen is the screen material (its map can be swapped for a live
+ * feed); userData.setUI(name) shows an overlay: 'play' (paused video with a
+ * big play button and caption), 'none'.
+ */
+export function phone(kit, { color = '#262A3A', caption = 'Yesterday 7:59 AM' } = {}) {
+  const g = group('phone');
+  const W = 0.56;
+  const H = 1.0;
+  kit.at(kit.box(W, H, 0.07, color, { r: 0.06, roughness: 0.35, metalness: 0.4, grade: false }), 0, 0, 0, g);
+  kit.at(kit.box(0.2, 0.2, 0.04, '#11131B', { r: 0.05, grade: false }), -0.12, 0.33, -0.05, g);
+  const screen = new THREE.MeshBasicMaterial({ color: '#FFFFFF', map: lockScreenTexture(), fog: false });
+  const s = kit.mesh(kit.geo(`plane|${W - 0.06}|${H - 0.08}`, () => new THREE.PlaneGeometry(W - 0.06, H - 0.08)), screen, { cast: false, receive: false });
+  s.position.z = 0.037;
+  g.add(s);
+  const uiMat = new THREE.MeshBasicMaterial({ map: phoneUiTexture(caption), transparent: true, depthWrite: false, fog: false });
+  const ui = kit.mesh(kit.geo(`plane|${W - 0.06}|${H - 0.08}`, () => new THREE.PlaneGeometry(W - 0.06, H - 0.08)), uiMat, { cast: false, receive: false });
+  ui.position.z = 0.04;
+  ui.renderOrder = 3;
+  ui.visible = false;
+  g.add(ui);
+  screen.userData.defaultMap = screen.map;
+  g.userData.screen = screen;
+  g.userData.screenMesh = s;
+  g.userData.setUI = (name) => { ui.visible = name === 'play'; };
+  return g;
+}
+
+let lockTex = null;
+function lockScreenTexture() {
+  if (lockTex) return lockTex;
+  const c = document.createElement('canvas');
+  c.width = 270; c.height = 480;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 270, 480);
+  grad.addColorStop(0, '#6D5BFF'); grad.addColorStop(1, '#FF77A9');
+  g.fillStyle = grad; g.fillRect(0, 0, 270, 480);
+  lockTex = new THREE.CanvasTexture(c);
+  lockTex.colorSpace = THREE.SRGBColorSpace;
+  return lockTex;
+}
+
+const uiTextures = new Map();
+function phoneUiTexture(caption) {
+  if (uiTextures.has(caption)) return uiTextures.get(caption);
+  const c = document.createElement('canvas');
+  c.width = 270; c.height = 480;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgba(10,12,20,0.28)';
+  g.fillRect(0, 0, 270, 480);
+  g.fillStyle = 'rgba(255,255,255,0.92)';
+  g.beginPath(); g.arc(135, 240, 46, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#20232F';
+  g.beginPath(); g.moveTo(121, 214); g.lineTo(121, 266); g.lineTo(162, 240); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(0,0,0,0.45)';
+  g.fillRect(0, 404, 270, 76);
+  g.fillStyle = '#FFFFFF';
+  g.font = '700 22px "DejaVu Sans", Arial, sans-serif';
+  g.textAlign = 'center';
+  g.fillText(caption, 135, 440);
+  g.fillStyle = 'rgba(255,255,255,0.35)';
+  g.fillRect(24, 456, 222, 5);
+  g.fillStyle = '#FF4D6D';
+  g.fillRect(24, 456, 40, 5);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  uiTextures.set(caption, tex);
+  return tex;
+}

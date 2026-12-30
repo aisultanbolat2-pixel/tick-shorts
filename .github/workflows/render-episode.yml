@@ -1,0 +1,150 @@
+name: Render Episode
+
+# Full episode pipeline, sharded so long episodes render in parallel:
+#   plan      split the frames into shards
+#   render    each shard renders its frame range to MP4 (one Chromium each)
+#   stills    one review still per shot + contact sheet
+#   assemble  join shards, ffprobe checks, motion sheets, audio (voice
+#             alignment, word-by-word subtitles, sound effects) and the final MP4
+#
+# Pull requests render the episode in env DEFAULT_EPISODE at review size.
+
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'assets/**'
+      - 'episodes/**'
+      - 'tools/**'
+      - 'package.json'
+      - '.github/workflows/render-episode.yml'
+  workflow_dispatch:
+    inputs:
+      episode:
+        description: Episode folder under episodes/
+        default: ep_03
+      mode:
+        description: Render mode
+        type: choice
+        options: [review, preview, final]
+        default: review
+      shards:
+        description: Parallel render jobs
+        default: '6'
+
+concurrency:
+  group: render-episode-${{ github.ref }}-${{ inputs.episode || 'pr' }}-${{ inputs.mode || 'review' }}
+  cancel-in-progress: true
+
+env:
+  DEFAULT_EPISODE: ep_03
+  EPISODE: ${{ inputs.episode || 'ep_03' }}
+  MODE: ${{ inputs.mode || 'review' }}
+  SHARDS: ${{ inputs.shards || '6' }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      frames: ${{ steps.plan.outputs.frames }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Validate project
+        run: npm run validate
+      - id: plan
+        name: Plan shards
+        run: node tools/plan-shards.mjs "$EPISODE" "$SHARDS" | tee -a "$GITHUB_OUTPUT"
+
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install dependencies
+        run: npm install
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Render frames ${{ matrix.shard.start }}-${{ matrix.shard.end }}
+        run: |
+          npm run render:episode -- --episode "$EPISODE" --mode "$MODE" \
+            --frames "${{ matrix.shard.start }}-${{ matrix.shard.end }}" 2>&1 | tee render.log
+          test "${PIPESTATUS[0]}" -eq 0
+          mkdir -p part && mv output/"$EPISODE"/*_part*.mp4 part/ && mv render.log "part/render_${{ matrix.shard.start }}.log"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.shard.start }}
+          path: part/
+          retention-days: 3
+
+  stills:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install dependencies
+        run: npm install
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Render stills
+        run: |
+          mkdir -p "output/$EPISODE/review"
+          npm run render:stills -- --episode "$EPISODE" --mode review 2>&1 | tee "output/$EPISODE/review/render.log"
+          test "${PIPESTATUS[0]}" -eq 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.EPISODE }}-stills
+          path: output/${{ env.EPISODE }}/review/
+
+  assemble:
+    needs: [plan, render]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          path: parts
+          merge-multiple: true
+      - name: Join shards and check the video
+        run: |
+          out="output/$EPISODE"; mkdir -p "$out"
+          tools/concat.sh "$out/${EPISODE}_${MODE}.mp4" $(ls parts/*_part*.mp4 | sort)
+          cat parts/render_*.log > "$out/render-$MODE.log"
+          f="$out/${EPISODE}_${MODE}.mp4"
+          ffprobe -v error -count_frames -select_streams v:0 \
+            -show_entries stream=codec_name,width,height,r_frame_rate,nb_read_frames,pix_fmt:format=duration,size \
+            -of default=noprint_wrappers=1 "$f" | tee "$out/probe-$MODE.txt"
+          ffmpeg -v error -xerror -i "$f" -f null - 2>&1 | tee "$out/decode-$MODE.txt"
+          test ! -s "$out/decode-$MODE.txt"
+          frames=$(grep nb_read_frames "$out/probe-$MODE.txt" | cut -d= -f2)
+          test "$frames" -eq "${{ needs.plan.outputs.frames }}"
+          tools/sheets.sh "$f" "$out/${EPISODE}_${MODE}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tick-${{ env.EPISODE }}-${{ env.MODE }}
+          path: output/${{ env.EPISODE }}/
+          if-no-files-found: error

@@ -290,7 +290,10 @@ export function clockFaceTexture() {
   });
 }
 
-/** Simple NPC face decal: eyes, brows, mouth. mood: neutral|surprised|focused|happy */
+/**
+ * Simple NPC face decal: eyes, brows, mouth.
+ * mood: neutral | happy | surprised | focused | serious | worried | blink | talk
+ */
 export function npcFaceTexture(mood = 'neutral', skin = '#F6C9A0') {
   return canvasTexture(`npcface|${mood}|${skin}`, 256, 256, (g, w, h) => {
     g.fillStyle = skin;
@@ -303,24 +306,43 @@ export function npcFaceTexture(mood = 'neutral', skin = '#F6C9A0') {
       g.fillStyle = '#FFFFFF';
       g.beginPath(); g.arc(x - 3, y - 6 * open, 4, 0, Math.PI * 2); g.fill();
     };
+    const closedEye = (x, y) => {
+      g.strokeStyle = '#2B2F3F';
+      g.lineWidth = 7;
+      g.lineCap = 'round';
+      g.beginPath(); g.arc(x, y - 6, 20, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
+    };
     const surprised = mood === 'surprised';
-    eye(88, 118, surprised ? 1.2 : mood === 'focused' ? 0.8 : 1);
-    eye(168, 118, surprised ? 1.2 : mood === 'focused' ? 0.8 : 1);
+    const openness = { surprised: 1.2, focused: 0.8, serious: 0.82, worried: 1.05 }[mood] ?? 1;
+    if (mood === 'blink') {
+      closedEye(88, 118);
+      closedEye(168, 118);
+    } else {
+      eye(88, 118, openness);
+      eye(168, 118, openness);
+    }
     g.strokeStyle = '#3A2A22';
     g.lineCap = 'round';
     g.lineWidth = 10;
-    const by = surprised ? 70 : 82;
-    const tilt = mood === 'focused' ? 8 : surprised ? -4 : 0;
-    g.beginPath(); g.moveTo(64, by + tilt); g.lineTo(110, by - tilt); g.stroke();
-    g.beginPath(); g.moveTo(146, by - tilt); g.lineTo(192, by + tilt); g.stroke();
+    const by = surprised ? 70 : mood === 'serious' ? 86 : 82;
+    // tilt > 0 lowers the inner brow ends (stern), < 0 raises them (worried).
+    const tilt = { focused: 8, surprised: -4, serious: 6, worried: -9 }[mood] ?? 0;
+    g.beginPath(); g.moveTo(64, by - tilt); g.lineTo(110, by + tilt); g.stroke();
+    g.beginPath(); g.moveTo(146, by + tilt); g.lineTo(192, by - tilt); g.stroke();
     g.fillStyle = '#7A2E2E';
+    g.strokeStyle = '#7A2E2E';
+    g.lineWidth = 8;
     if (surprised) {
       g.beginPath(); g.ellipse(128, 186, 18, 24, 0, 0, Math.PI * 2); g.fill();
-    } else if (mood === 'focused') {
-      g.lineWidth = 8; g.strokeStyle = '#7A2E2E';
-      g.beginPath(); g.moveTo(108, 188); g.lineTo(150, 184); g.stroke();
+    } else if (mood === 'talk') {
+      g.beginPath(); g.moveTo(98, 172); g.quadraticCurveTo(128, 178, 158, 172); g.quadraticCurveTo(150, 210, 128, 210); g.quadraticCurveTo(106, 210, 98, 172); g.fill();
+      g.fillStyle = '#FFFFFF';
+      g.fillRect(108, 172, 40, 7);
+    } else if (mood === 'focused' || mood === 'serious') {
+      g.beginPath(); g.moveTo(108, 188); g.lineTo(150, mood === 'serious' ? 188 : 184); g.stroke();
+    } else if (mood === 'worried') {
+      g.beginPath(); g.arc(128, 204, 22, 1.2 * Math.PI, 1.8 * Math.PI); g.stroke();
     } else {
-      g.lineWidth = 8; g.strokeStyle = '#7A2E2E';
       g.beginPath(); g.arc(128, 168, 30, 0.2 * Math.PI, 0.8 * Math.PI); g.stroke();
     }
     g.fillStyle = 'rgba(240,120,130,0.35)';
