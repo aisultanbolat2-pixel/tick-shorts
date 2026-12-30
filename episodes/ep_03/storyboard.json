@@ -2227,7 +2227,11 @@
         0,
         0.6
       ],
-      "shadowRadius": 8
+      "shadowRadius": 8,
+      "hide": [
+        "girl",
+        "phone"
+      ]
     },
     {
       "startTime": 26.0,
