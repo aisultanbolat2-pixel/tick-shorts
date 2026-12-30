@@ -373,7 +373,13 @@ export function tickFromTemplate(template) {
     return elbow.localToWorld(target.copy(handLocal.set(0, -185, 0)));
   }
 
+  /** World point `reach` units beyond the hand centre along the forearm. */
+  function handPoint(side, reach = 0, target = new Vector3()) {
+    group.updateMatrixWorld(true);
+    return get('Elbow' + side).localToWorld(target.set(0, -185 - reach / scale, 0));
+  }
+
   sample(0);
-  return { group, update, setEmotion, getEmotion: () => emotion, sample, groundSpeed, travel, handPosition, scale,
+  return { group, handPoint, update, setEmotion, getEmotion: () => emotion, sample, groundSpeed, travel, handPosition, scale,
     debug: () => ({ bars: barMaterials.length, glow: barMaterials[0]?.emissiveIntensity ?? null, lid: lidMaterial.userData.cut.value }) };
 }

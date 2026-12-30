@@ -391,7 +391,6 @@ export function schoolBuilding(kit, { width = 30, wall = P.bubblegum, trim = P.c
   for (const s of [-1, 1]) kit.at(kit.box(0.7, towerH - 1, 0.35, trim, { r: 0.08 }), s * (towerW / 2 - 0.15), towerH / 2, towerFront + 0.05, g);
   // Decorative brick courses around the clock.
   for (const y of [12.4, 18.0]) kit.at(kit.box(towerW - 1.2, 0.25, 0.2, P.brick, { r: 0.06 }), 0, y, towerFront + 0.05, g);
-  for (const s of [-1, 1]) kit.at(windowUnit(kit, { w: 1.0, h: 2.2, frame: P.white }), s * 2.6, 8.4, towerFront + 0.1, g);
   const towerRoof = prism(kit, towerW + 1.4, d + 2.4, 4.5, roof, { roughness: 0.75 });
   kit.at(towerRoof, 0, towerH + 0.5, 0.5, g);
   kit.at(kit.box(0.3, 2.2, 0.3, P.butter, { r: 0.1, metalness: 0.4 }), 0, towerH + 5.6, 0.5, g);
@@ -408,7 +407,7 @@ export function schoolBuilding(kit, { width = 30, wall = P.bubblegum, trim = P.c
   const face = plane(kit, 13.8, 1.5, kit.mat('#FFFFFF', { map: tex, roughness: 0.6 }));
   face.position.z = 0.13;
   panel.add(face);
-  kit.at(panel, 0, 10.0, towerFront + 0.35, g);
+  kit.at(panel, 0, 8.6, towerFront + 0.35, g);
   g.userData.clockCenter = [0, 15.2, towerFront + 0.3];
   return { group: g, clock: clk };
 }
@@ -417,56 +416,112 @@ export function schoolBuilding(kit, { width = 30, wall = P.bubblegum, trim = P.c
 // Vehicles
 // ---------------------------------------------------------------------------
 
-/** Yellow school bus, length along +X (front at +X). */
+/** Yellow school bus, length along +X (front at +X). Driver side is +Z. */
 export function schoolBus(kit) {
   const g = group('schoolBus');
   const L = 17;
   const H = 6.2;
   const W = 5.4;
   const yellow = P.busYellow;
-  kit.at(kit.box(L, H - 1.2, W, yellow, { r: 0.5, roughness: 0.55 }), 0, 1.2 + (H - 1.2) / 2, 0, g);
-  kit.at(kit.box(3.2, 2.6, W - 0.4, yellow, { r: 0.45, roughness: 0.55 }), L / 2 + 1.2, 2.5, 0, g); // hood
-  kit.at(kit.box(L + 0.2, 0.3, W + 0.1, '#2F3445', { r: 0.1 }), 0, 3.0, 0, g); // rub rail
-  kit.at(kit.box(L + 0.2, 0.25, W + 0.1, '#2F3445', { r: 0.1 }), 0, 4.0, 0, g);
-  kit.at(kit.box(L + 3.6, 0.6, W - 0.2, '#3A3F4E', { r: 0.2 }), 1.1, 1.3, 0, g); // bumper line
-  // Windows both sides.
+  const black = '#22252E';
+  const chrome = { metalness: 0.7, roughness: 0.25 };
+  const front = L / 2 + 2.8; // front face of the hood
+  // Body, white roof cap, hood.
+  kit.at(kit.box(L, H - 1.2, W, yellow, { r: 0.5, roughness: 0.5 }), 0, 1.2 + (H - 1.2) / 2, 0, g);
+  kit.at(kit.box(L - 0.6, 0.35, W - 0.5, '#FFF6DC', { r: 0.16 }), 0, H + 0.05, 0, g);
+  kit.at(kit.box(3.2, 2.6, W - 0.4, yellow, { r: 0.45, roughness: 0.5 }), L / 2 + 1.2, 2.5, 0, g);
+  // Black stripes (rub rails) wrapping the body.
+  for (const y of [2.35, 3.25, 4.2]) kit.at(kit.box(L + 0.12, 0.2, W + 0.12, black, { r: 0.08 }), 0, y, 0, g);
+  kit.at(kit.box(L + 0.12, 0.45, W + 0.12, black, { r: 0.12 }), 0, 1.35, 0, g); // skirt
+  // Bumpers.
+  kit.at(kit.box(0.5, 0.6, W + 0.3, black, { r: 0.15 }), front + 0.2, 1.15, 0, g);
+  kit.at(kit.box(0.5, 0.6, W + 0.3, black, { r: 0.15 }), -L / 2 - 0.2, 1.3, 0, g);
+  // Side windows: dark band, panes with a sliding-sash bar.
   for (const s of [-1, 1]) {
+    const z = s * (W / 2 + 0.02);
+    kit.at(kit.box(L - 1.2, 1.95, 0.06, black, { r: 0.1 }), -0.4, 5.05, z, g);
     for (let i = 0; i < 6; i += 1) {
-      kit.at(kit.box(1.8, 1.5, 0.1, P.glass, { r: 0.12, roughness: 0.15, metalness: 0.1 }), -L / 2 + 1.7 + i * 2.35, 5.0, s * (W / 2 + 0.02), g);
+      const x = -L / 2 + 1.7 + i * 2.35;
+      kit.at(kit.box(1.85, 1.6, 0.08, '#A9DCF2', { r: 0.12, roughness: 0.12, metalness: 0.15 }), x, 5.05, z + s * 0.03, g);
+      kit.at(kit.box(1.9, 0.12, 0.1, yellow, { r: 0.04 }), x, 5.25, z + s * 0.06, g);
+      kit.at(kit.box(1.5, 0.35, 0.02, '#E8F8FF', { r: 0.05, roughness: 0.05 }), x - 0.1, 5.55, z + s * 0.08, g).rotation.z = 0.25;
     }
-    const tex = signTexture({ width: 512, height: 96, bg: P.busYellow, lines: [{ text: 'SCHOOL BUS', size: 62, color: '#2F3445' }] });
-    const face = plane(kit, 4.6, 0.68, kit.mat('#FFFFFF', { map: tex, roughness: 0.6 }));
-    face.position.set(-1, 3.5, s * (W / 2 + 0.04));
+    // SCHOOL BUS lettering between the stripes.
+    const tex = signTexture({ width: 512, height: 96, bg: P.busYellow, radius: 8, lines: [{ text: 'SCHOOL BUS', size: 64, color: black, weight: 900 }] });
+    const face = kit.mesh(kit.geo('plane|5.4|0.78', () => new THREE.PlaneGeometry(5.4, 0.78)), kit.mat('#FFFFFF', { map: tex, roughness: 0.5 }), { cast: false });
+    face.position.set(-1.2, 3.73, s * (W / 2 + 0.05));
     if (s < 0) face.rotation.y = Math.PI;
     g.add(face);
+    // Mirrors on long arms.
+    kit.at(kit.box(1.1, 0.08, 0.08, black, { r: 0.03 }), front - 0.5, 3.9, s * (W / 2 + 0.35), g);
+    kit.at(kit.box(0.2, 0.9, 0.45, black, { r: 0.08 }), front, 3.75, s * (W / 2 + 0.7), g);
+    // Red/amber warning lights on the front corners.
+    kit.at(kit.ball(0.24, '#FF5A5A', { emissive: new THREE.Color('#FF2A2A'), emissiveIntensity: 0.35 }), L / 2 + 0.08, 6.65, s * 2.2, g);
+    kit.at(kit.ball(0.24, '#FFB23A', { emissive: new THREE.Color('#FF9A10'), emissiveIntensity: 0.35 }), L / 2 + 0.08, 6.65, s * 1.6, g);
   }
-  kit.at(kit.box(0.1, 2.0, W - 0.8, P.glass, { r: 0.12, roughness: 0.15 }), L / 2 + 0.02, 5.0, 0, g); // windshield
+  // Stop arm on the driver side.
+  const stopTex = signTexture({ width: 128, height: 128, bg: '#E03A3A', border: '#FFFFFF', radius: 30, lines: [{ text: 'STOP', size: 40, color: '#FFFFFF', weight: 900 }] });
+  const stop = kit.mesh(kit.geo('stopdisc', () => new THREE.CircleGeometry(0.62, 8)), kit.mat('#FFFFFF', { map: stopTex, roughness: 0.5 }), { cast: false });
+  stop.rotation.z = Math.PI / 8;
+  kit.at(stop, L / 2 - 1.6, 4.65, W / 2 + 0.14, g);
+  // Front: windshield (two panes + wipers), destination board, grille, headlights.
   for (const s of [-1, 1]) {
-    kit.at(kit.ball(0.32, '#FFF8E0', { emissive: new THREE.Color('#FFF2C0'), emissiveIntensity: 0.5 }), L / 2 + 2.8, 2.7, s * 1.9, g);
-    kit.at(kit.ball(0.25, '#FF6B6B', { emissive: new THREE.Color('#FF3B3B'), emissiveIntensity: 0.4 }), L / 2 + 0.05, 6.6, s * 2.0, g);
+    kit.at(kit.box(0.1, 2.0, W / 2 - 0.55, '#A9DCF2', { r: 0.12, roughness: 0.12, metalness: 0.15 }), L / 2 + 0.03, 5.0, s * (W / 4 - 0.05), g);
+    const wiper = kit.at(kit.box(0.05, 1.2, 0.07, black, { r: 0.02 }), L / 2 + 0.1, 4.55, s * 1.2, g);
+    wiper.rotation.x = s * 0.5;
   }
+  kit.at(kit.box(0.12, 2.0, 0.18, black, { r: 0.04 }), L / 2 + 0.04, 5.0, 0, g);
+  const frontTex = signTexture({ width: 512, height: 110, bg: P.busYellow, border: black, radius: 10, lines: [{ text: 'SCHOOL BUS', size: 70, color: black, weight: 900 }] });
+  const board = kit.mesh(kit.geo('plane|4.4|0.9', () => new THREE.PlaneGeometry(4.4, 0.9)), kit.mat('#FFFFFF', { map: frontTex, roughness: 0.5 }), { cast: false });
+  board.rotation.y = Math.PI / 2;
+  kit.at(board, L / 2 + 0.03, 6.45, 0, g);
+  kit.at(kit.box(0.2, 1.7, 2.5, black, { r: 0.1 }), front + 0.02, 2.35, 0, g);
+  for (let i = 0; i < 5; i += 1) kit.at(kit.box(0.12, 0.1, 2.3, '#D7DCE3', { r: 0.03, ...chrome }), front + 0.12, 1.75 + i * 0.3, 0, g);
+  for (const s of [-1, 1]) {
+    const ring = kit.mesh(kit.geo('hlring', () => new THREE.TorusGeometry(0.42, 0.09, 8, 24)), kit.mat('#D7DCE3', chrome));
+    ring.rotation.y = Math.PI / 2;
+    kit.at(ring, front + 0.06, 2.55, s * 1.85, g);
+    const lamp = kit.ball(0.38, '#FFF8E0', { emissive: new THREE.Color('#FFF2C0'), emissiveIntensity: 0.6, roughness: 0.2 });
+    lamp.scale.x = 0.38 * 0.45;
+    kit.at(lamp, front + 0.04, 2.55, s * 1.85, g);
+    kit.at(kit.box(0.1, 0.28, 0.55, '#FFB23A', { r: 0.06, emissive: new THREE.Color('#FF9A10'), emissiveIntensity: 0.3 }), front + 0.06, 1.75, s * 1.85, g);
+  }
+  // Rear tail lights and emergency door.
+  for (const s of [-1, 1]) kit.at(kit.box(0.1, 0.5, 0.5, '#E03A3A', { r: 0.08, emissive: new THREE.Color('#C01818'), emissiveIntensity: 0.3 }), -L / 2 - 0.04, 2.5, s * 2.0, g);
+  kit.at(kit.box(0.08, 3.6, 2.2, black, { r: 0.1 }), -L / 2 - 0.02, 3.9, 0, g);
+  kit.at(kit.box(0.1, 1.5, 1.8, '#A9DCF2', { r: 0.1, roughness: 0.12 }), -L / 2 - 0.04, 5.0, 0, g);
+  // Wheels with hubs and lug nuts, under black wheel arches.
   const wheels = [];
   for (const x of [-L / 2 + 3, L / 2 - 0.6]) {
     for (const s of [-1, 1]) {
+      const arch = kit.mesh(kit.geo('arch', () => new THREE.TorusGeometry(1.35, 0.16, 8, 20, Math.PI)), kit.mat(black, { roughness: 0.6 }));
+      arch.position.set(x, 1.15, s * (W / 2 + 0.02));
+      g.add(arch);
       const wheel = new THREE.Group();
-      const tire = kit.cylinder(1.15, 1.15, 0.8, '#2B2E38', { seg: 24, roughness: 0.9 });
+      const tire = kit.cylinder(1.15, 1.15, 0.8, '#2B2E38', { seg: 28, roughness: 0.9 });
       tire.rotation.x = Math.PI / 2;
       wheel.add(tire);
-      const hub = kit.cylinder(0.5, 0.5, 0.85, '#C9CED6', { seg: 16, metalness: 0.5, roughness: 0.35 });
+      const hub = kit.cylinder(0.62, 0.62, 0.84, '#D7DCE3', { seg: 20, ...chrome });
       hub.rotation.x = Math.PI / 2;
       wheel.add(hub);
-      for (let k = 0; k < 4; k += 1) {
-        const spoke = kit.box(0.16, 0.85, 0.05, '#8F97A3', { r: 0.02 });
-        spoke.rotation.z = (k * Math.PI) / 4;
-        spoke.position.z = s * 0.44;
-        wheel.add(spoke);
+      const cap = kit.cylinder(0.24, 0.24, 0.9, '#9AA3AF', { seg: 12, ...chrome });
+      cap.rotation.x = Math.PI / 2;
+      wheel.add(cap);
+      for (let k = 0; k < 6; k += 1) {
+        const a = (k / 6) * Math.PI * 2;
+        const nut = kit.ball(0.07, '#6B7380', chrome);
+        nut.position.set(Math.cos(a) * 0.42, Math.sin(a) * 0.42, s * 0.44);
+        wheel.add(nut);
       }
       wheel.position.set(x, 1.15, s * (W / 2 - 0.25));
       g.add(wheel);
       wheels.push(wheel);
     }
   }
-  g.add(contactShadow(kit, 9, 0.45)).children.at(-1).scale.set(L + 4, W + 2, 1);
+  const shadow = contactShadow(kit, 1, 0.45);
+  shadow.scale.set(L + 5, W + 2.5, 1);
+  shadow.position.x = 1.2;
+  g.add(shadow);
   g.userData.wheels = wheels;
   g.userData.wheelRadius = 1.15;
   return g;

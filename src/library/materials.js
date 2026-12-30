@@ -12,42 +12,42 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 
 /** Pastel set palette. Tick's orange (#FF5A00) is intentionally absent. */
 export const PALETTE = Object.freeze({
-  turquoise: '#3CCFC0',
-  turquoiseDeep: '#23A9A3',
-  mint: '#9BE6CF',
-  pink: '#FF8FB8',
-  bubblegum: '#FFB8D4',
-  rose: '#F06C9B',
-  sky: '#7CC4F0',
-  babyBlue: '#AEDCFF',
-  navy: '#3B4A78',
-  butter: '#FFD966',
-  lemon: '#FFE89A',
-  lavender: '#BBA8F0',
-  peach: '#FFCFA8',
+  turquoise: '#22CBB8',
+  turquoiseDeep: '#15A39C',
+  mint: '#7DE0C0',
+  pink: '#FF77A9',
+  bubblegum: '#FFA3C7',
+  rose: '#EE5A8E',
+  sky: '#5FB8F0',
+  babyBlue: '#96D2FF',
+  navy: '#34437A',
+  butter: '#FFD145',
+  lemon: '#FFE170',
+  lavender: '#A68CF0',
+  peach: '#FFBD8A',
   cream: '#FFF5E6',
   white: '#F7F7F2',
-  grass: '#86CF6E',
-  leaf: '#5CB85F',
-  leafLight: '#8BD47A',
-  leafDark: '#3F9A52',
+  grass: '#6CC64F',
+  leaf: '#46B04C',
+  leafLight: '#78D063',
+  leafDark: '#34924A',
   trunk: '#9A6A4A',
   asphalt: '#525867',
   asphaltLine: '#F2F2EA',
-  sidewalk: '#DCD6CE',
+  sidewalk: '#E0D7CC',
   curb: '#EEE8DF',
   stone: '#B9B2AA',
-  brick: '#E58D78',
+  brick: '#E57E68',
   wood: '#C08A5E',
   metal: '#5D6675',
   dark: '#2F3445',
   glass: '#BFE8F7',
-  busYellow: '#FFC83D',
+  busYellow: '#FFC21A',
 });
 
 /** Freeze grade target: cool, slightly desaturated. */
-const FREEZE_TINT = new THREE.Color('#E4F5FF');
-const FREEZE_DESAT = 0.2;
+const FREEZE_TINT = new THREE.Color('#EAF7FF');
+const FREEZE_DESAT = 0.12;
 
 export function createKit() {
   const materials = new Map();

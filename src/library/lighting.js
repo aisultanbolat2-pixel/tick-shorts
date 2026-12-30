@@ -9,16 +9,16 @@ import * as THREE from 'three';
 
 export const LIGHTING_PRESETS = Object.freeze({
   sunny_morning: {
-    sun: { color: '#FFE4BE', intensity: 2.9, direction: [0.55, 1.0, 0.65] },
-    hemi: { sky: '#D6ECFF', ground: '#F3DEC2', intensity: 1.05 },
+    sun: { color: '#FFE2B8', intensity: 3.15, direction: [0.55, 1.0, 0.65] },
+    hemi: { sky: '#CFE8FF', ground: '#EBD2B4', intensity: 0.82 },
     rim: { color: '#CDEBFF', intensity: 1.25, direction: [-0.6, 0.55, -0.8] },
     sky: { top: '#3F95E8', mid: '#8FCBFA', horizon: '#FDEBDD' },
-    fog: { color: '#F3E9E6', density: 0.012 },
+    fog: { color: '#EEE8EC', density: 0.014 },
     exposure: 1.0,
     frozen: {
       sun: '#F4F2EE', hemiSky: '#D8F0FF', hemiGround: '#E3DED6', rim: '#A8F2FF',
       skyTop: '#4499E2', skyMid: '#96D2F7', skyHorizon: '#E9F4F6', fog: '#E8F0F2',
-      sunIntensity: 2.75,
+      sunIntensity: 2.95,
     },
   },
 });
@@ -80,6 +80,7 @@ export function createLighting(scene, presetName = 'sunny_morning') {
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.bias = -0.0003;
   sun.shadow.normalBias = 0.025;
+  sun.shadow.radius = 3.5; // soft edges with PCFShadowMap (set by the episode stage)
   scene.add(sun, sun.target);
 
   const rim = new THREE.DirectionalLight(preset.rim.color, preset.rim.intensity);

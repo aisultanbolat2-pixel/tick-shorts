@@ -20,7 +20,7 @@ on:
       mode:
         description: Render mode
         type: choice
-        options: [preview, final]
+        options: [preview, review, final]
         default: preview
       duration:
         description: Seconds to render (empty = whole storyboard)
@@ -30,10 +30,16 @@ jobs:
   render-video:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # Pull requests render both episodes; manual runs render the chosen one.
+        include: ${{ fromJSON(github.event_name == 'workflow_dispatch' && format('[{{"episode":"{0}","mode":"{1}","duration":"{2}","inspect":""}}]', inputs.episode, inputs.mode, inputs.duration) || '[{"episode":"ep_01","mode":"preview","duration":"10","inspect":""},{"episode":"ep_02","mode":"review","duration":"","inspect":"40-63 200-223"}]') }}
     env:
-      EPISODE: ${{ inputs.episode || 'ep_01' }}
-      MODE: ${{ inputs.mode || 'preview' }}
-      DURATION: ${{ inputs.duration }}
+      EPISODE: ${{ matrix.episode }}
+      MODE: ${{ matrix.mode }}
+      DURATION: ${{ matrix.duration }}
+      INSPECT: ${{ matrix.inspect }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -71,15 +77,21 @@ jobs:
           # Decode the whole file; any decoder error fails the job.
           ffmpeg -v error -xerror -i "$f" -f null - 2>&1 | tee "decode-$MODE.txt"
           test ! -s "decode-$MODE.txt"
-          # One still from the middle of each shot (1, 3, 4.9, 6.85, 8.95 s).
-          ffmpeg -v error -i "$f" -vf "select='eq(n\,30)+eq(n\,90)+eq(n\,147)+eq(n\,205)+eq(n\,268)',tile=5x1" \
-            -frames:v 1 -update 1 "output/$EPISODE/${EPISODE}_${MODE}_shots.png"
+          # Motion check sheet: every 6th frame.
+          ffmpeg -v error -i "$f" -vf "select='not(mod(n\,6))',scale=180:320,tile=8x5" \
+            -frames:v 1 -update 1 "output/$EPISODE/${EPISODE}_${MODE}_motion.png"
+          # Every frame of chosen ranges (key moments), 8 per row.
+          for r in $INSPECT; do
+            a=${r%-*}; b=${r#*-}
+            ffmpeg -v error -i "$f" -vf "select='between(n\,$a\,$b)',scale=180:320,tile=8x3" \
+              -frames:v 1 -update 1 "output/$EPISODE/${EPISODE}_${MODE}_frames$r.png"
+          done
           mv "render-$MODE.log" "probe-$MODE.txt" "output/$EPISODE/"
 
       - name: Upload video
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: tick-${{ env.EPISODE }}-${{ env.MODE }}-video
-          path: output/${{ env.EPISODE }}/
+          name: tick-${{ matrix.episode }}-${{ matrix.mode }}-video
+          path: output/${{ matrix.episode }}/
           if-no-files-found: error

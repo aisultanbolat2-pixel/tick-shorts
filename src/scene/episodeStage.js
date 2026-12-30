@@ -205,6 +205,8 @@ export function createEpisodeStage(episode, { tick, width, height, renderer }) {
   const scene = new THREE.Scene();
   const lighting = createLighting(scene, episode.lighting ?? 'sunny_morning');
   renderer.toneMappingExposure = lighting.exposure;
+  // PCF honours shadow.radius (PCFSoft ignores it): softer edges at the same cost.
+  renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 900);
   scene.add(camera);
@@ -341,17 +343,16 @@ export function createEpisodeStage(episode, { tick, width, height, renderer }) {
     }
     if (object.userData.flap) object.userData.flap(def.flap ?? Math.sin(wt * 14 + (def.phase ?? 0)));
 
-    // Attachment to Tick's hand: frozen until touched, then alive.
+    // Attachment to Tick's hand. The prop is frozen at the exact point the
+    // hand reaches at the contact time, then follows the hand rigidly.
     let alive = 0;
-    if (def.attach && tickHand && t >= def.attach.time) {
-      const k = Math.min(1, (t - def.attach.time) / (def.attach.blend ?? 0.12));
-      alive = k;
-      const off = def.attach.offset ?? [0, 0, 0];
-      tmp.set(off[0], off[1], off[2]).applyAxisAngle(new THREE.Vector3(0, 1, 0), tickHand.heading);
-      tmp2.copy(tickHand.position).add(tmp);
-      object.parent.worldToLocal(tmp2);
-      object.position.lerp(tmp2, EASES.out(k));
-      if (def.attach.spin) object.rotation.y = heading + def.attach.spin * (t - def.attach.time);
+    if (def.attach && tickHand) {
+      const anchor = t >= def.attach.time ? tickHand.now : tickHand.contact;
+      object.position.copy(object.parent.worldToLocal(anchor.clone()));
+      if (t >= def.attach.time) {
+        alive = Math.min(1, (t - def.attach.time) / 0.15);
+        object.rotation.set(0, heading + (def.attach.spin ?? 0) * (t - def.attach.time), 0);
+      }
     }
     if (def.aliveAfterAttach) {
       for (const m of e.materials) m.color.copy(white).lerp(frozenTint, e.frozenGrade * (1 - alive));
@@ -378,17 +379,42 @@ export function createEpisodeStage(episode, { tick, width, height, renderer }) {
     tick.group.visible = !!state;
     tickShadow.visible = !!state;
     let tickHand = null;
+    const grab = loc.cast.find((e) => e.def.attach);
+    let contact = null;
+    if (state && grab) {
+      // Pose Tick at the contact moment to find where the prop must hang.
+      const at = tickStateAt(shot, grab.def.attach.time);
+      tick.group.position.set(...at.position);
+      tick.group.rotation.y = at.heading;
+      tick.sample(grab.def.attach.time, at.options);
+      contact = tick.handPoint(shot.tick.hand ?? 'R', grab.def.attach.reach ?? 0.5, new THREE.Vector3());
+    }
     if (state) {
       tick.group.position.set(...state.position);
       tick.group.rotation.y = state.heading;
       tick.sample(t, state.options);
       tickShadow.position.set(state.position[0], state.position[1] + 0.02, state.position[2]);
-      tickHand = { position: tick.handPosition(shot.tick.hand ?? 'R', new THREE.Vector3()), heading: state.heading };
+      tickHand = {
+        heading: state.heading,
+        contact,
+        now: grab ? tick.handPoint(shot.tick.hand ?? 'R', grab.def.attach.reach ?? 0.5, new THREE.Vector3()) : null,
+      };
     }
 
     for (const e of loc.cast) {
       e.frozenGrade = freeze.grade;
       updateEntity(e, t, freeze.worldTime, tickHand);
+    }
+    // NPCs whose hand must sit next to another cast member (e.g. a frozen
+    // player releasing a ball): shift the whole figure to meet it.
+    for (const e of loc.cast) {
+      const r = e.def.reachTo;
+      if (!r || !e.npc || !castById[r.target]) continue;
+      const goal = castById[r.target].object.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(...(r.offset ?? [0, 0, 0])));
+      const hand = e.npc.handPosition(r.hand ?? 'R', new THREE.Vector3());
+      e.object.position.add(goal.sub(hand));
+      if (e.shadow) e.shadow.position.set(e.object.position.x, (e.def.groundY ?? 0) + 0.02, e.object.position.z);
+      e.object.updateMatrixWorld(true);
     }
 
     // Camera.
@@ -437,6 +463,10 @@ export function createEpisodeStage(episode, { tick, width, height, renderer }) {
 
     renderer.render(scene, camera);
     lastDebug = { t, shot: shot.location, tick: state ? tick.debug?.() : null };
+    if (grab && tickHand) {
+      const r = (v) => v.toArray().map((x) => +x.toFixed(2));
+      lastDebug.grab = { ball: r(grab.object.position), contact: r(tickHand.contact) };
+    }
     return shot;
   }
 
