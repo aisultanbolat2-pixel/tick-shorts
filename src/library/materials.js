@@ -279,7 +279,7 @@ export function clockFaceTexture() {
     g.fillStyle = '#3B4A78';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = '800 54px "DejaVu Sans", Arial, sans-serif';
+    g.font = '800 44px "DejaVu Sans", Arial, sans-serif';
     for (let i = 1; i <= 12; i += 1) {
       const a = (i / 12) * Math.PI * 2;
       g.fillText(String(i), c + Math.sin(a) * (c - 118), c - Math.cos(a) * (c - 118) + 2);
